@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canAcceptFollowup,
+  offersAcceptInFollowup,
   canConfirmEstimate,
   canResolveFlag,
   buildUpdatePayload,
@@ -167,5 +168,22 @@ describe("open marks", () => {
   it("offers the charge type while it is unknown", () => {
     const unknown = session({ charge_type: "unknown", charge_type_source: null });
     expect(fieldsForCorrection(unknown)).toContain("charge_type");
+  });
+});
+
+describe("offersAcceptInFollowup", () => {
+  const open = { status: "followup_open" as const, open_fields: ["cost"] };
+
+  it("is offered while the estimate is not confirmed", () => {
+    expect(offersAcceptInFollowup(session({ ...open, estimate_confirmed: false }))).toBe(true);
+  });
+
+  it("is withdrawn once the estimate is confirmed", () => {
+    expect(offersAcceptInFollowup(session({ ...open, estimate_confirmed: true }))).toBe(false);
+  });
+
+  it("stays when no field is left to enter", () => {
+    const left = { ...open, open_fields: ["vehicle_id"], estimate_confirmed: true };
+    expect(offersAcceptInFollowup(session(left))).toBe(true);
   });
 });

@@ -2,6 +2,17 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning according to [SemVer](https://semver.org/).
 
+## [Unveröffentlicht]
+
+### Changed
+
+- The follow-up list no longer offers "Accept as complete" once the estimate is confirmed and values can still be entered
+- The cost inputs show the currency
+
+### Fixed
+
+- Status chips in the narrow session list no longer cover other columns
+
 ## [0.6.12] - 2026-12-23
 
 ### Added

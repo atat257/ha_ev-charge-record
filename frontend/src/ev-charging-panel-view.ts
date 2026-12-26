@@ -20,6 +20,7 @@ import {
 import { onConnectionReady, reconnectPlan } from "./connection";
 import {
   EMPTY,
+  currencySymbol,
   formatCost,
   formatCostWhole,
   formatDateTime,
@@ -64,6 +65,7 @@ import {
   buildUpdatePayload,
   editStyles,
   canAcceptFollowup,
+  offersAcceptInFollowup,
   canConfirmEstimate,
   canResolveFlag,
   fieldsForCorrection,
@@ -911,6 +913,10 @@ export class EvChargingPanelView extends LitElement {
     </section>`;
   }
 
+  private _currencySymbol(): string {
+    return currencySymbol(this.hass!.locale.language, this.hass!.config.currency);
+  }
+
   private _renderFollowupRow(
     session: Session,
     t: Translate,
@@ -970,6 +976,7 @@ export class EvChargingPanelView extends LitElement {
             values,
             (field, value) => this._setEditField(session.id, field, value),
             t,
+            this._currencySymbol(),
           )
         : nothing}
       ${this._renderOverlap(plugEndKey(session.id), t)}
@@ -991,7 +998,7 @@ export class EvChargingPanelView extends LitElement {
               ${t("edit_resolve_flag")}
             </button>`
           : nothing}
-        ${canAcceptFollowup(session)
+        ${offersAcceptInFollowup(session)
           ? html`<button class="text" ?disabled=${busy} @click=${() => this._accept(session, reload)}>
               ${t("edit_accept")}
             </button>`
@@ -1189,6 +1196,7 @@ export class EvChargingPanelView extends LitElement {
         values,
         (field, value) => this._setEditField(session.id, field, value),
         t,
+        this._currencySymbol(),
       )}
       ${this._renderOverlap(plugEndKey(session.id), t)}
       <div class="edit-actions">
@@ -1492,7 +1500,7 @@ export class EvChargingPanelView extends LitElement {
           </select>
         </label>
         <label class="edit-row">
-          <span class="muted">${t("field_cost")}</span>
+          <span class="muted">${t("field_cost")} (${this._currencySymbol()})</span>
           <input
             type="number"
             min="0"
@@ -1597,7 +1605,17 @@ export class EvChargingPanelView extends LitElement {
         >
         <span class="c-cost num">${formatCost(session.cost, locale, hass.config.currency)}</span>
         <span class="c-duration num">${formatDuration(session.charge_duration_min)}</span>
-        <span class="c-status">
+        <span
+          class=${classMap({
+            "c-status": true,
+            empty:
+              session.status === "complete" &&
+              !session.location_conflict &&
+              !session.identification_conflict &&
+              !session.overlap_conflict &&
+              !(session.energy_unallocated_kwh > 0),
+          })}
+        >
           ${session.status === "complete"
             ? nothing
             : html`<span class="chip warn">${t(`status_${session.status}`)}</span>`}
@@ -2050,8 +2068,7 @@ export class EvChargingPanelView extends LitElement {
         }
 
         .c-location,
-        .c-type,
-        .c-status {
+        .c-type {
           order: 2;
         }
 
@@ -2071,9 +2088,16 @@ export class EvChargingPanelView extends LitElement {
           text-align: center;
         }
 
+        /* A row of its own, so that long chips do not cover the columns beside them. */
         .c-status {
+          order: 3;
+          grid-column: 1 / -1;
           justify-content: flex-end;
           padding-left: 0;
+        }
+
+        .c-status.empty {
+          display: none;
         }
 
         .year-summary th,

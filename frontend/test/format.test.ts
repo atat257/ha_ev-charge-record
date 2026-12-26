@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EMPTY,
+  currencySymbol,
   formatCost,
   formatCostWhole,
   formatDateTime,
@@ -101,5 +102,15 @@ describe("formatPricePerKwh", () => {
 
   it("shows a dash for a missing value", () => {
     expect(formatPricePerKwh(null, "en", "EUR")).toBe(EMPTY);
+  });
+});
+
+describe("currencySymbol", () => {
+  it("returns the symbol of a currency", () => {
+    expect(currencySymbol("de", "EUR")).toBe("€");
+  });
+
+  it("returns an invalid code unchanged", () => {
+    expect(currencySymbol("de", "X")).toBe("X");
   });
 });

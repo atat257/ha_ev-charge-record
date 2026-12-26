@@ -91,6 +91,15 @@ export function canAcceptFollowup(session: Session): boolean {
   return session.status === "followup_open" || session.open_fields.length > 0;
 }
 
+// In the follow-up list a confirmed estimate leaves saving the remaining values as
+// the way to complete a session, as long as there is a field to enter them in.
+export function offersAcceptInFollowup(session: Session): boolean {
+  if (!canAcceptFollowup(session)) {
+    return false;
+  }
+  return !session.estimate_confirmed || fieldsForOpenSession(session).length === 0;
+}
+
 // Every field a general correction may touch, minus the ones that do not
 // apply to this session (charge_type outside a heuristic determination,
 // plug_end once it is already set, location_conflict without the mark).
@@ -143,6 +152,7 @@ function renderField(
   values: EditValues,
   onChange: (field: EditFieldName, value: string) => void,
   t: Translate,
+  currency: string,
 ): TemplateResult | typeof nothing {
   const value = values[field] ?? "";
   switch (field) {
@@ -158,7 +168,7 @@ function renderField(
         numberInput(field, value, onChange, 0, undefined, "0.001"),
       );
     case "cost":
-      return row(t("field_cost"), numberInput(field, value, onChange, 0, undefined, "0.01"));
+      return row(`${t("field_cost")} (${currency})`, numberInput(field, value, onChange, 0, undefined, "0.01"));
     case "charge_type":
       if (!canSetChargeType(session)) {
         return nothing;
@@ -215,9 +225,10 @@ export function renderEditFields(
   values: EditValues,
   onChange: (field: EditFieldName, value: string) => void,
   t: Translate,
+  currency: string,
 ): TemplateResult {
   return html`<div class="edit-fields">
-    ${fields.map((field) => renderField(session, field, values, onChange, t))}
+    ${fields.map((field) => renderField(session, field, values, onChange, t, currency))}
   </div>`;
 }
 

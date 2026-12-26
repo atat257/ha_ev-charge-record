@@ -593,6 +593,22 @@ async def test_a_broken_index_stops_neither_setup_nor_deletion_nor_import(
         assert await SessionYearStore(hass, 2026).async_load() == []
 
 
+async def test_api_settings_survive_a_restart_of_the_entry(hass: HomeAssistant) -> None:
+    user = MockUser().add_to_hass(hass)
+    settings = {
+        "api_enabled": True,
+        "api_allowed_users": [user.id],
+        "api_vehicles": ["v001"],
+    }
+    entry = await _setup(hass, **settings)
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert {key: entry.data[key] for key in settings} == settings
+    assert (await _call(hass))["sessions"] == []
+
+
 async def _reconfigure(hass: HomeAssistant, entry: Any, section: dict | None) -> None:
     result = await entry.start_reconfigure_flow(hass)
     data: dict[str, Any] = {
