@@ -566,11 +566,10 @@ async def async_correct_vehicle(
     """Reassign a stored session to a different vehicle, or resolve an unresolved one.
 
     energy, cost and phases are kept and now belong to the corrected
-    vehicle. capacity_kwh is taken from the new vehicle. soc_start and
-    odometer_km are re-read from the new vehicle's recorder history at
+    vehicle. capacity_kwh is taken from the new vehicle. soc_start, soh_pct
+    and odometer_km are re-read from the new vehicle's recorder history at
     plug_start; a value the recorder cannot supply goes to open_fields.
-    soc_end is not re-determined; only soc_start and odometer_km are
-    read again. card_uid and card_label are kept
+    soc_end is not re-determined. card_uid and card_label are kept
     as the identification actually read, marked identification_corrected.
     """
     year, session = await async_find_stored_session(hass, session_id)

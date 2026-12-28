@@ -72,8 +72,11 @@
         "error": "neutral"
       }
     },
+    "soh": {
+      "source_entity_suffix": "hvbatterystateofhealth"
+    },
     "charging_error": {
-      "source_entity_suffix": "charging_error",
+      "source_entity_suffix": "chargingerrordetails",
       "values": {
         "0": "no_error",
         "1": "inlet_unlock_failed",

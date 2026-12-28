@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
+import os
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from custom_components.ev_charging import api, corrections
+from custom_components.ev_charging.const import store_key_sessions
 from custom_components.ev_charging.mappings import MAPPINGS_DIR, load_all
 from custom_components.ev_charging.models import (
     EntityRole,
@@ -14,11 +17,13 @@ from custom_components.ev_charging.models import (
     Vehicle,
     migrate_session_data,
 )
+from custom_components.ev_charging.store import SessionYearStore
+from custom_components.ev_charging.transfer import build_export, parse_export
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 
 from .test_merge import _merge, _three
-from .test_notify import _glb_ext, _titles, persistent  # noqa: F401
+from .test_notify import _titles, persistent  # noqa: F401
 from .test_session_correction import (
     SESSION_ID,
     _add_vehicle,
@@ -30,9 +35,14 @@ from .test_session_manager import (  # noqa: F401
     CARD,
     GLB_CARD,
     GLB_CHARGE,
+    GLB_REPORTED,
+    GLB_SOC,
     _advance,
+    _eqb,
     _glb,
+    _glb_ext,
     _role,
+    _run_late_card,
     _set,
     _setup,
     _start_charging,
@@ -41,6 +51,7 @@ from .test_session_manager import (  # noqa: F401
     _unplug,
     hass_config_dir,
 )
+from .test_transfer import _pure_file
 
 SOH = "sensor.glb_soh"
 CAUSE = "sensor.glb_charging_error"
@@ -183,3 +194,113 @@ async def test_the_error_notification_names_the_cause(
         assert "Vehicle message" not in message
     else:
         assert message.endswith(line)
+
+
+async def test_the_value_changes_neither_energy_nor_cost(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    await _set(hass, SOH, "60.0", "%")
+    await _setup(hass, vehicles=(_glb(soh=_role(SOH, "%")),))
+    await _start_charging(hass, freezer)
+    await _set(hass, CARD, GLB_CARD)
+    await _advance(hass, freezer, 20)
+    await _set(hass, GLB_SOC, "60", "%")
+    await _unplug(hass, freezer)
+
+    (session,) = await _stored(hass)
+    assert session.soh_pct == 60.0
+    assert session.energy_raw_kwh == pytest.approx(17.0)
+
+
+async def test_an_external_session_stores_the_value_and_keeps_it_over_a_restart(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    await _set(hass, SOH, "96.0", "%")
+    entry, _manager = await _setup(hass, vehicles=(_glb_ext(soh=_role(SOH, "%")),))
+    await _set(hass, GLB_CHARGE, "6")
+    await _advance(hass, freezer, 60)
+    await _set(hass, SOH, "50.0", "%")
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await _advance(hass, freezer, 60)
+    await _set(hass, GLB_CHARGE, "3")
+    await _advance(hass, freezer, 600)
+
+    (session,) = await _stored(hass)
+    assert session.location != "home"
+    assert session.soh_pct == 96.0
+
+
+async def test_a_late_assignment_reads_the_value_from_the_recorder(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _history(
+        hass: HomeAssistant, start: Any, end: Any, entity_id: str, **kwargs: Any
+    ) -> dict[str, list[State]]:
+        if entity_id != SOH:
+            return {}
+        return {entity_id: [State(SOH, "95", {"unit_of_measurement": "%"})]}
+
+    with patch(
+        "custom_components.ev_charging.session_manager.history.state_changes_during_period",
+        side_effect=_history,
+    ):
+        session, _ = await _run_late_card(
+            hass,
+            freezer,
+            monkeypatch,
+            GLB_REPORTED,
+            vehicles=(_glb(soh=_role(SOH, "%")), _eqb()),
+        )
+
+    assert session.vehicle_id == "v001"
+    assert session.soh_pct == 95.0
+
+
+async def test_the_store_adds_the_field_once_and_keeps_a_copy(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    key = store_key_sessions(2026)
+    old = _session(status="followup_open", open_fields=("cost",), charge_type="unknown").to_dict()
+    del old["soh_pct"]
+    content = {"version": 1, "minor_version": 2, "key": key, "data": {"sessions": [old]}}
+    path = hass.config.path(".storage", key)
+
+    def _write() -> None:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as file:
+            json.dump(content, file)
+
+    await hass.async_add_executor_job(_write)
+    hass_storage[key] = content
+
+    (loaded,) = await SessionYearStore(hass, 2026).async_load()
+
+    assert loaded.to_dict() == {**old, "soh_pct": None}
+    assert hass_storage[key]["minor_version"] == 3
+    assert await hass.async_add_executor_job(os.path.exists, f"{path}.v1.2.bak")
+
+
+@pytest.mark.parametrize("value", [96.0, None, "missing"])
+def test_export_and_import_keep_the_value(value: float | str | None) -> None:
+    data = _pure_file()
+    item = data["sessions"]["2025"][0]
+    if value == "missing":
+        item.pop("soh_pct", None)
+    else:
+        item["soh_pct"] = value
+
+    parsed = parse_export(data)
+    rebuilt = build_export(
+        main_data=parsed.main,
+        subentries=[(sub.subentry_type, sub.title, sub.data) for sub in parsed.subentries],
+        sessions={year: list(items) for year, items in parsed.sessions.items()},
+        integration_version="0.0.0",
+        exported_at="2026-12-22T10:00:00+01:00",
+    )
+
+    expected = None if value == "missing" else value
+    assert rebuilt["sessions"]["2025"][0]["soh_pct"] == expected

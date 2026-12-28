@@ -152,8 +152,10 @@ def _parse_role(role_name: str, raw_role: Any, *, mapping_id: str) -> MappingRol
 
     raw_values = raw_role.get("values")
     register = raw_role.get("register")
-    if raw_values is None and register is None:
-        _LOGGER.error("Mapping %s: role %s has neither values nor register", mapping_id, role_name)
+    if raw_values is None and register is None and not raw_role.get("source_entity_suffix"):
+        _LOGGER.error(
+            "Mapping %s: role %s has no values, register or source entity", mapping_id, role_name
+        )
         return None
 
     values: dict[str, str] | None = None
