@@ -10,6 +10,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - Optional vehicle role for the cause of a charging error; the error notification names the cause
 - Mercedes me connect: state of health and charging error sensors of `mbapi2020`
 
+Note: the two new roles are not assigned automatically. To use them, assign the sensors to each vehicle after the update (reconfigure the vehicle, entity roles).
+
 ## [0.6.14] - 2026-12-28
 
 ### Fixed
