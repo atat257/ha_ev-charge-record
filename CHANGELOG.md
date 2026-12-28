@@ -2,6 +2,12 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning according to [SemVer](https://semver.org/).
 
+## [0.6.14] - 2026-12-28
+
+### Fixed
+
+- Mercedes me connect: the plug state values `vehicle_plugged`, `vehicle_not_plugged`, `state_not_clear` and `state_not_available` of newer `mbapi2020` versions are recognized
+
 ## [0.6.13] - 2026-12-26
 
 ### Changed

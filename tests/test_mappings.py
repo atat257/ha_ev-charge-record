@@ -76,13 +76,17 @@ def test_mercedes_me_charge_state_and_type_carry_the_expected_values() -> None:
 
 
 def test_mercedes_me_plug_state_reads_the_charge_inlet_coupler() -> None:
-    """Only "vehicle not plugged" is not connected, the neutral value keeps the last class."""
+    """Both spellings of "not plugged" are not connected, neutral values keep the last class."""
     loaded = mappings.load_all(mappings.MAPPINGS_DIR)
 
     assert loaded["mbapi2020_mercedes_me"].role_values("plug_state") == {
         "vehicle not plugged": "not_connected",
         "vehicle plugged": "connected",
+        "vehicle_not_plugged": "not_connected",
+        "vehicle_plugged": "connected",
         "plugged": "connected",
+        "state_not_clear": "neutral",
+        "state_not_available": "neutral",
         "error": "neutral",
     }
 

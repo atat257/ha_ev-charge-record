@@ -4224,14 +4224,15 @@ async def _start_external_with_plug(
     return entry, manager
 
 
+@pytest.mark.parametrize("value", [PLUG_VEHICLE_NOT, "vehicle_not_plugged"])
 async def test_the_vehicle_plug_state_not_connected_ends_its_external_session(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, value: str
 ) -> None:
     """The session ends and is stored, without the charge state reporting anything."""
     _entry, manager = await _start_external_with_plug(hass, freezer)
     await _advance(hass, freezer, 60)
 
-    await _set(hass, GLB_PLUG, PLUG_VEHICLE_NOT)
+    await _set(hass, GLB_PLUG, value)
     await _advance(hass, freezer, 1)
 
     assert _external_block(manager, "v001") is None
@@ -4240,7 +4241,17 @@ async def test_the_vehicle_plug_state_not_connected_ends_its_external_session(
     assert stored.vehicle_id == "v001"
 
 
-@pytest.mark.parametrize("value", ["vehicle plugged", "plugged", "error"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "vehicle plugged",
+        "vehicle_plugged",
+        "plugged",
+        "state_not_clear",
+        "state_not_available",
+        "error",
+    ],
+)
 async def test_a_connected_or_neutral_vehicle_plug_state_never_ends_the_session(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, value: str
 ) -> None:

@@ -64,7 +64,11 @@
       "values": {
         "vehicle not plugged": "not_connected",
         "vehicle plugged": "connected",
+        "vehicle_not_plugged": "not_connected",
+        "vehicle_plugged": "connected",
         "plugged": "connected",
+        "state_not_clear": "neutral",
+        "state_not_available": "neutral",
         "error": "neutral"
       }
     }
