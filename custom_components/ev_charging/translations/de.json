@@ -292,7 +292,7 @@
         "identification_required": "Ein aktives Fahrzeug braucht mindestens eine Kennung oder die Identifikation über die Fahrzeugintegration.",
         "invalid_card_uid": "Dieser Wert kann nie eine Kennung sein.",
         "identify_by_vehicle_api_requires_roles": "Die Identifikation über die Fahrzeugintegration setzt voraus, dass die Rollen charge_state und location zugeordnet sind.",
-        "charge_state_requires_mapping": "Die Zuordnung von charge_state oder charge_type setzt ein Gerät voraus. Neu starten und im ersten Schritt eines wählen."
+        "charge_state_requires_mapping": "Die Zuordnung von charge_state, charge_type oder charging_error setzt ein Gerät voraus. Neu starten und im ersten Schritt eines wählen."
       },
       "step": {
         "user": {
@@ -357,6 +357,7 @@
               "data": {
                 "soc": "Ladezustand",
                 "soc_target": "Ziel-Ladezustand",
+                "soh": "Batteriezustand (SoH)",
                 "odometer": "Kilometerstand",
                 "charge_state": "Ladezustand (Fahrzeug)",
                 "charge_type": "Ladeart",
@@ -365,11 +366,13 @@
                 "location": "Standort",
                 "charge_end": "Ladeende",
                 "charge_power": "Ladeleistung",
-                "range": "Reichweite"
+                "range": "Reichweite",
+                "charging_error": "Ursache Ladefehler"
               },
               "data_description": {
                 "soc": "Batterieladezustand in Prozent",
                 "soc_target": "Ziel-Ladezustand in Prozent. Nur Anzeige",
+                "soh": "Batteriezustand in Prozent. Optional, wird nur je Sitzung gespeichert",
                 "odometer": "Kilometerstand",
                 "charge_state": "Ladezustand des Fahrzeuges",
                 "charge_type": "Ladeart des Fahrzeuges - sofern von Fahrzeug AC/DC separat übermittelt wird",
@@ -378,7 +381,8 @@
                 "location": "Device Tracker Entität des Fahrzeuges",
                 "charge_end": "Voraussichtliches Ladeende, als Zeitstempel oder Zeichenkette",
                 "charge_power": "Vom Fahrzeug gemeldete Ladeleistung - nur Anzeige",
-                "range": "Verbleibende Reichweite - nur Anzeige"
+                "range": "Verbleibende Reichweite - nur Anzeige",
+                "charging_error": "Vom Fahrzeug gemeldete Ursache eines Ladefehlers – wird in der Fehlermeldung genannt"
               }
             }
           }
@@ -415,6 +419,7 @@
               "data": {
                 "soc": "Ladezustand",
                 "soc_target": "Ziel-Ladezustand",
+                "soh": "Batteriezustand (SoH)",
                 "odometer": "Kilometerstand",
                 "charge_state": "Ladezustand (Fahrzeug)",
                 "charge_type": "Ladeart",
@@ -423,11 +428,13 @@
                 "location": "Standort",
                 "charge_end": "Ladeende",
                 "charge_power": "Ladeleistung",
-                "range": "Reichweite"
+                "range": "Reichweite",
+                "charging_error": "Ursache Ladefehler"
               },
               "data_description": {
                 "soc": "Batterieladezustand in Prozent",
                 "soc_target": "Ziel-Ladezustand in Prozent. Nur Anzeige",
+                "soh": "Batteriezustand in Prozent. Optional, wird nur je Sitzung gespeichert",
                 "odometer": "Kilometerstand",
                 "charge_state": "Ladezustand des Fahrzeuges",
                 "charge_type": "Ladeart des Fahrzeuges - sofern von Fahrzeug AC/DC separat übermittelt wird",
@@ -436,7 +443,8 @@
                 "location": "Device Tracker Entität des Fahrzeuges",
                 "charge_end": "Voraussichtliches Ladeende, als Zeitstempel oder Zeichenkette",
                 "charge_power": "Vom Fahrzeug gemeldete Ladeleistung - nur Anzeige",
-                "range": "Verbleibende Reichweite - nur Anzeige"
+                "range": "Verbleibende Reichweite - nur Anzeige",
+                "charging_error": "Vom Fahrzeug gemeldete Ursache eines Ladefehlers – wird in der Fehlermeldung genannt"
               }
             }
           }
@@ -484,6 +492,28 @@
         "time_format": "%H:%M",
         "currency_eur": "€",
         "charge_error": "Ladefehler ({origin})",
+        "charging_error_inlet_unlock_failed": "Ladedose lässt sich nicht entriegeln",
+        "charging_error_station_defect_change": "Ladestation defekt, andere verwenden",
+        "charging_error_station_malfunction": "Störung der Ladestation",
+        "charging_error_charge_type_unavailable": "Ladeart nicht verfügbar",
+        "charging_error_chademo_unlock_failed": "CHAdeMO-Ladedose lässt sich nicht entriegeln",
+        "charging_error_dc_component_defect": "DC-Ladekomponente im Fahrzeug defekt",
+        "charging_error_ac_component_defect": "AC-Ladekomponente im Fahrzeug defekt",
+        "charging_error_authorization_failed": "Autorisierung fehlgeschlagen",
+        "charging_error_charging_system_defect": "Ladesystem defekt",
+        "charging_error_dc_charging_defect": "DC-Laden gestört",
+        "charging_error_ac_charging_defect": "AC-Laden gestört",
+        "charging_error_replug_cable": "Ladekabel abziehen und neu einstecken",
+        "charging_error_station_silent_reconnect": "Ladestation antwortet nicht, neu verbinden",
+        "charging_error_station_silent_authentication": "Ladestation antwortet nicht, andere Authentifizierung verwenden",
+        "charging_error_station_silent_defect": "Ladestation antwortet nicht, sie ist defekt",
+        "charging_error_station_silent_other": "Ladestation antwortet nicht, andere verwenden",
+        "charging_error_usage_limit_reached": "Vom Fahrzeug beendet, Nutzungsgrenze erreicht",
+        "charging_error_no_plug_and_charge_certificate": "Kein gültiges Plug-&-Charge-Zertifikat",
+        "charging_error_unknown_error": "Unbekannter Ladefehler",
+        "charging_error_nacs_incompatible": "NACS-Ladestation nicht kompatibel",
+        "charging_error_play_protection_active": "Spielschutz aktiv",
+        "error_detail": "Meldung des Fahrzeugs: {detail}",
         "error_source_wallbox": "Wallbox",
         "error_source_vehicle": "Fahrzeug",
         "location_home": "zu Hause (Wallbox)",
@@ -592,6 +622,7 @@
         "detail_charge_duration": "Ladedauer",
         "detail_pause_duration": "Pausenzeit",
         "detail_soc": "Ladestand",
+        "detail_soh": "Batteriezustand (SoH)",
         "detail_odometer": "Kilometerstand",
         "detail_power_avg": "Durchschnittsleistung",
         "detail_energy_grid": "Netzanteil",

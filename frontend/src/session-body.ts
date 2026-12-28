@@ -104,6 +104,9 @@ export function renderSessionBody(
         ? row(t("detail_pause_duration"), formatDuration(session.pause_duration_min))
         : nothing}
       ${row(t("detail_soc"), soc)}
+      ${session.soh_pct !== null
+        ? row(t("detail_soh"), formatPercent(session.soh_pct, locale))
+        : nothing}
       ${row(t("detail_odometer"), formatDistance(session.odometer_km, locale))}
       ${row(t("detail_power_avg"), formatPower(session.power_avg_kw, locale))}
       ${session.location === "home"

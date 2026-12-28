@@ -405,7 +405,14 @@ def _add_modified(session: Session, *names: str) -> Session:
 
 # Fields of a stored session that close_followup and correct_vehicle change.
 CLOSE_FOLLOWUP_FIELDS = ("open_fields", "status")
-CORRECT_VEHICLE_FIELDS = ("vehicle_id", "vehicle_name", "capacity_kwh", "soc_start", "odometer_km")
+CORRECT_VEHICLE_FIELDS = (
+    "vehicle_id",
+    "vehicle_name",
+    "capacity_kwh",
+    "soc_start",
+    "soh_pct",
+    "odometer_km",
+)
 RESOLVE_FLAG_FIELDS = ("status", "identification_conflict", "overlap_conflict")
 
 
@@ -577,6 +584,7 @@ async def async_correct_vehicle(
         raise _unreadable_plug_start(session_id) from err
 
     soc_start = await async_role_history_number(hass, vehicle.soc, plug_start, None)
+    soh_pct = await async_role_history_number(hass, vehicle.soh, plug_start, None)
     odometer_km = await async_role_history_number(
         hass, vehicle.odometer, plug_start, DISTANCE_UNIT_FACTORS_TO_KM
     )
@@ -587,6 +595,7 @@ async def async_correct_vehicle(
         vehicle_name=vehicle.name,
         capacity_kwh=vehicle.capacity_kwh,
         soc_start=soc_start,
+        soh_pct=soh_pct,
         odometer_km=odometer_km,
         identification_corrected=True,
         estimate_confirmed=False,

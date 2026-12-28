@@ -46,6 +46,7 @@ from .const import (
     CHARGE_TYPE_SOURCE_HEURISTIC,
     CHARGE_TYPE_SOURCE_WALLBOX_CONFIG,
     CHARGE_TYPE_UNKNOWN,
+    CHARGING_ERROR_NONE,
     COUNTER_CHECK_INTERVAL_S,
     COUNTER_DEVIATION_TOLERANCE,
     COUNTER_SESSION,
@@ -121,6 +122,7 @@ from .const import (
     ROLE_CHARGE_POWER,
     ROLE_CHARGE_STATE,
     ROLE_CHARGE_TYPE,
+    ROLE_CHARGING_ERROR,
     ROLE_ENERGY_SESSION,
     ROLE_ENERGY_TOTAL,
     ROLE_ERROR,
@@ -134,6 +136,7 @@ from .const import (
     ROLE_RANGE,
     ROLE_SOC,
     ROLE_SOC_TARGET,
+    ROLE_SOH,
     SAME_VEHICLE_POWER_TOLERANCE_MIN_KW,
     SAME_VEHICLE_POWER_TOLERANCE_RATIO,
     SAME_VEHICLE_WINDOW_S,
@@ -508,6 +511,7 @@ class RunningSession:
     unknown_card: bool = False
     location_conflict: bool = False
     soc_start: float | None = None
+    soh_pct: float | None = None
     odometer_km: float | None = None
     charge_error: bool = False
     flagged: bool = False
@@ -554,6 +558,7 @@ class RunningSession:
             "unknown_card": self.unknown_card,
             "location_conflict": self.location_conflict,
             "soc_start": self.soc_start,
+            "soh_pct": self.soh_pct,
             "odometer_km": self.odometer_km,
             "charge_error": self.charge_error,
             "flagged": self.flagged,
@@ -606,6 +611,7 @@ class RunningSession:
             unknown_card=data.get("unknown_card", False),
             location_conflict=data.get("location_conflict", False),
             soc_start=data.get("soc_start"),
+            soh_pct=data.get("soh_pct"),
             odometer_km=data.get("odometer_km"),
             charge_error=data.get("charge_error", False),
             flagged=data.get("flagged", False),
@@ -636,6 +642,7 @@ class RunningVehicleSession:
     phases: list[Phase] = field(default_factory=list)
     pause_since: datetime | None = None
     soc_start: float | None = None
+    soh_pct: float | None = None
     odometer_km: float | None = None
     energy_session_kwh: float | None = None
     charge_type: str = CHARGE_TYPE_UNKNOWN
@@ -672,6 +679,7 @@ class RunningVehicleSession:
             "phases": [phase.to_dict() for phase in self.phases],
             "pause_since": self.pause_since.isoformat() if self.pause_since else None,
             "soc_start": self.soc_start,
+            "soh_pct": self.soh_pct,
             "odometer_km": self.odometer_km,
             "energy_session_kwh": self.energy_session_kwh,
             "charge_type": self.charge_type,
@@ -706,6 +714,7 @@ class RunningVehicleSession:
             phases=[Phase.from_dict(phase) for phase in data.get("phases", [])],
             pause_since=_parse(data.get("pause_since")),
             soc_start=data.get("soc_start"),
+            soh_pct=data.get("soh_pct"),
             odometer_km=data.get("odometer_km"),
             energy_session_kwh=data.get("energy_session_kwh"),
             charge_type=data.get("charge_type", CHARGE_TYPE_UNKNOWN),
@@ -737,6 +746,7 @@ class _PendingVehicleStart:
 
     reported_at: datetime
     soc: float | None
+    soh: float | None
     odometer_km: float | None
 
 
@@ -1554,9 +1564,30 @@ class SessionManager:
         self._raise_problem(
             ReportedProblem(source=PROBLEM_SOURCE_VEHICLE, vehicle_id=vehicle_id, since=since),
             source_name=context.vehicle.name,
+            detail=self._charging_error_detail(context),
         )
         if vehicle_id in self._vehicle_sessions:
             self._drive_vehicle_session(context, CHARGE_STATE_ERROR, self._now())
+
+    def _charging_error_detail(self, context: VehicleContext) -> str | None:
+        """Return the cause the vehicle names for its charging error, if it names one."""
+        entity_id = resolver.resolve_entity_id(self._hass, context.vehicle.charging_error)
+        if entity_id is None or context.mapping is None:
+            return None
+        raw = resolver.usable_state(self._hass.states.get(entity_id))
+        mapping = context.mapping.role_values(ROLE_CHARGING_ERROR)
+        if raw is None or not mapping:
+            return None
+        klass = mapping.get(raw)
+        problems.check_unknown_mapping_value(
+            self._hass,
+            found=klass is not None,
+            subentry_id=context.subentry_id,
+            subentry_title=context.title,
+            role_name=ROLE_CHARGING_ERROR,
+            raw_value=raw,
+        )
+        return None if klass in (MAPPING_CLASS_NEUTRAL, CHARGING_ERROR_NONE) else klass
 
     @callback
     def _on_vehicle_location(self) -> None:
@@ -2250,6 +2281,7 @@ class SessionManager:
             context = self._vehicles[result.vehicle_id]
             self._assign_vehicle(session, context, capture_start=False)
             session.soc_start = None
+            session.soh_pct = None
             session.odometer_km = None
             session.location_conflict = False
             self._start_late_history(context, session.start)
@@ -2300,6 +2332,7 @@ class SessionManager:
         session.vehicle_id = context.vehicle.id
         if capture_start:
             session.soc_start = self._read_vehicle_number(context, ROLE_SOC, None)
+            session.soh_pct = self._read_vehicle_number(context, ROLE_SOH, None)
             session.odometer_km = self._read_vehicle_number(
                 context, ROLE_ODOMETER, DISTANCE_UNIT_FACTORS_TO_KM
             )
@@ -2359,7 +2392,8 @@ class SessionManager:
 
     def _start_late_history(self, context: VehicleContext, session_start: datetime) -> None:
         """Look up the start values of a late-assigned session, without waiting for it."""
-        if context.vehicle.soc is None and context.vehicle.odometer is None:
+        vehicle = context.vehicle
+        if vehicle.soc is None and vehicle.soh is None and vehicle.odometer is None:
             return
         self._hass.async_create_task(
             self._async_apply_late_history(context, session_start), eager_start=False
@@ -2368,14 +2402,17 @@ class SessionManager:
     async def _async_apply_late_history(
         self, context: VehicleContext, session_start: datetime
     ) -> None:
-        """Read soc_start and odometer_km from the recorder, apply them if still open."""
+        """Read soc_start, soh_pct and odometer_km from the recorder, apply them if still open."""
         soc_start = await async_role_history_number(
             self._hass, context.vehicle.soc, session_start, None
+        )
+        soh_pct = await async_role_history_number(
+            self._hass, context.vehicle.soh, session_start, None
         )
         odometer_km = await async_role_history_number(
             self._hass, context.vehicle.odometer, session_start, DISTANCE_UNIT_FACTORS_TO_KM
         )
-        if soc_start is None and odometer_km is None:
+        if soc_start is None and soh_pct is None and odometer_km is None:
             return
         session = self._session
         if (
@@ -2386,6 +2423,8 @@ class SessionManager:
             return
         if soc_start is not None and session.soc_start is None:
             session.soc_start = soc_start
+        if soh_pct is not None and session.soh_pct is None:
+            session.soh_pct = soh_pct
         if odometer_km is not None and session.odometer_km is None:
             session.odometer_km = odometer_km
         self._persist()
@@ -2500,6 +2539,11 @@ class SessionManager:
                 pending.soc
                 if pending is not None
                 else self._read_vehicle_number(context, ROLE_SOC, None)
+            ),
+            soh_pct=(
+                pending.soh
+                if pending is not None
+                else self._read_vehicle_number(context, ROLE_SOH, None)
             ),
             odometer_km=(
                 pending.odometer_km
@@ -2656,6 +2700,7 @@ class SessionManager:
         self._vehicle_pending[vehicle_id] = _PendingVehicleStart(
             reported_at=now,
             soc=self._read_vehicle_number(context, ROLE_SOC, None),
+            soh=self._read_vehicle_number(context, ROLE_SOH, None),
             odometer_km=self._read_vehicle_number(
                 context, ROLE_ODOMETER, DISTANCE_UNIT_FACTORS_TO_KM
             ),
@@ -3201,6 +3246,7 @@ class SessionManager:
             phases_recorded=True,
             soc_start=session.soc_start,
             soc_end=soc_end,
+            soh_pct=session.soh_pct,
             odometer_km=session.odometer_km,
             energy_measured_kwh=_round(energy_measured, 3),
             energy_measured_session_kwh=_round(energy_session_counter, 3),
@@ -3378,6 +3424,7 @@ class SessionManager:
             phases_recorded=True,
             soc_start=session.soc_start,
             soc_end=soc_end,
+            soh_pct=session.soh_pct,
             odometer_km=session.odometer_km,
             energy_vehicle_kwh=_round(session.energy_session_kwh, 3),
             energy_raw_kwh=_round(raw_energy, 3),
@@ -3449,7 +3496,9 @@ class SessionManager:
                     continue
             self._problems[_problem_key(problem.source, problem.vehicle_id)] = problem
 
-    def _raise_problem(self, problem: ReportedProblem, *, source_name: str) -> None:
+    def _raise_problem(
+        self, problem: ReportedProblem, *, source_name: str, detail: str | None = None
+    ) -> None:
         """Take up a charging error that held for the debounce time, and report it."""
         self._problems[_problem_key(problem.source, problem.vehicle_id)] = problem
         _LOGGER.debug("A charging error is reported by the %s", problem.source)
@@ -3460,7 +3509,7 @@ class SessionManager:
             since=_iso(problem.since),
         )
         if self._notifier is not None:
-            self._notifier.error_reported(source_name, problem.source, problem.since)
+            self._notifier.error_reported(source_name, problem.source, problem.since, detail)
         self._sync_session_error()
         self._persist()
         self._publish()

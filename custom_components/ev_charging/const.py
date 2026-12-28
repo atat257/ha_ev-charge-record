@@ -281,7 +281,7 @@ SESSION_STATUSES = (SESSION_STATUS_COMPLETE, SESSION_STATUS_FOLLOWUP_OPEN, SESSI
 # Session store schema. Present from the first version so a future
 # schema change has an async_migrate_func to extend rather than add.
 STORAGE_VERSION_SESSIONS = 1
-STORAGE_MINOR_VERSION_SESSIONS = 2
+STORAGE_MINOR_VERSION_SESSIONS = 3
 STORAGE_VERSION_RUNTIME = 1
 STORAGE_MINOR_VERSION_RUNTIME = 1
 STORAGE_VERSION_JOURNAL = 1
@@ -463,9 +463,11 @@ ROLE_ERROR = "error"
 # Vehicle entity roles.
 ROLE_SOC = "soc"
 ROLE_SOC_TARGET = "soc_target"
+ROLE_SOH = "soh"
 ROLE_ODOMETER = "odometer"
 ROLE_CHARGE_STATE = "charge_state"
 ROLE_CHARGE_TYPE = "charge_type"
+ROLE_CHARGING_ERROR = "charging_error"
 ROLE_LOCATION = "location"
 ROLE_CHARGE_END = "charge_end"
 ROLE_RANGE = "range"
@@ -597,3 +599,31 @@ ISSUE_COUNTER_SWITCHED = "energy_counter_switched"
 ISSUE_DIRECT_READ_UNREACHABLE = "direct_read_unreachable"
 ISSUE_DIRECT_READ_INVALID_VALUE = "direct_read_invalid_value"
 ISSUE_NOTIFY_TARGET_MISSING = "notify_target_missing"
+
+# Causes a vehicle integration names for a charging error. no_error is not
+# reported; every other class has a text in the notification translations.
+CHARGING_ERROR_NONE = "no_error"
+CHARGING_ERROR_DETAILS = (
+    CHARGING_ERROR_NONE,
+    "inlet_unlock_failed",
+    "station_defect_change",
+    "station_malfunction",
+    "charge_type_unavailable",
+    "chademo_unlock_failed",
+    "dc_component_defect",
+    "ac_component_defect",
+    "authorization_failed",
+    "charging_system_defect",
+    "dc_charging_defect",
+    "ac_charging_defect",
+    "replug_cable",
+    "station_silent_reconnect",
+    "station_silent_authentication",
+    "station_silent_defect",
+    "station_silent_other",
+    "usage_limit_reached",
+    "no_plug_and_charge_certificate",
+    "unknown_error",
+    "nacs_incompatible",
+    "play_protection_active",
+)

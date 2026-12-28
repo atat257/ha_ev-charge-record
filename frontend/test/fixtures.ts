@@ -18,6 +18,7 @@ export function session(overrides: Partial<Session> = {}): Session {
     pause_duration_min: 0,
     phases_recorded: false,
     soc_start: 20,
+    soh_pct: null,
     soc_end: 80,
     odometer_km: 1000,
     energy_kwh: 10,

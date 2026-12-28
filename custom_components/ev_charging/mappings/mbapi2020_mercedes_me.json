@@ -71,6 +71,39 @@
         "state_not_available": "neutral",
         "error": "neutral"
       }
+    },
+    "charging_error": {
+      "source_entity_suffix": "charging_error",
+      "values": {
+        "0": "no_error",
+        "1": "inlet_unlock_failed",
+        "2": "station_defect_change",
+        "3": "station_malfunction",
+        "4": "charge_type_unavailable",
+        "5": "chademo_unlock_failed",
+        "6": "dc_component_defect",
+        "7": "ac_component_defect",
+        "8": "authorization_failed",
+        "9": "neutral",
+        "10": "neutral",
+        "11": "neutral",
+        "12": "neutral",
+        "13": "neutral",
+        "14": "neutral",
+        "15": "charging_system_defect",
+        "16": "dc_charging_defect",
+        "17": "ac_charging_defect",
+        "18": "replug_cable",
+        "19": "station_silent_reconnect",
+        "20": "station_silent_authentication",
+        "21": "station_silent_defect",
+        "22": "station_silent_other",
+        "23": "usage_limit_reached",
+        "24": "no_plug_and_charge_certificate",
+        "25": "unknown_error",
+        "26": "nacs_incompatible",
+        "27": "play_protection_active"
+      }
     }
   }
 }

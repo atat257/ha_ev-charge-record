@@ -50,6 +50,7 @@ export interface Session {
   phases_recorded: boolean;
   soc_start: number | null;
   soc_end: number | null;
+  soh_pct: number | null;
   odometer_km: number | null;
   energy_kwh: number | null;
   energy_is_estimate: boolean;

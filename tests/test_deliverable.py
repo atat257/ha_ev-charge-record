@@ -292,5 +292,5 @@ async def test_the_store_migrates_once_and_keeps_a_copy(
     (loaded,) = await SessionYearStore(hass, 2026).async_load()
 
     assert loaded.estimate_confirmed
-    assert hass_storage[store_key_sessions(2026)]["minor_version"] == 2
+    assert hass_storage[store_key_sessions(2026)]["minor_version"] == 3
     assert await hass.async_add_executor_job(os.path.exists, f"{path}.v1.1.bak")

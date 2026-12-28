@@ -415,16 +415,22 @@ class Notifier:
         )
 
     @callback
-    def error_reported(self, source_name: str, source_kind: str, since: datetime) -> None:
+    def error_reported(
+        self, source_name: str, source_kind: str, since: datetime, detail: str | None = None
+    ) -> None:
         """Report a charging error: which error, from which source, since when.
 
         source_kind is the kind of source that reported it, wallbox or vehicle.
+        detail is the cause the vehicle names, added as its own line.
         """
         settings = self._settings
 
         def _build(texts: Texts) -> tuple[str, str]:
             error = texts.get("charge_error", origin=texts.raw(f"error_source_{source_kind}"))
             message = texts.get("error", source=source_name, error=error, since=texts.moment(since))
+            if detail is not None:
+                cause = texts.raw(f"charging_error_{detail}")
+                message = f"{message}\n{texts.get('error_detail', detail=cause)}"
             return texts.raw("title_error"), message
 
         self._dispatch(

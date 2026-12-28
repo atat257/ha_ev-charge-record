@@ -240,6 +240,7 @@ class Vehicle:
     # Entity roles, all optional.
     soc: EntityRole | None = None
     soc_target: EntityRole | None = None
+    soh: EntityRole | None = None
     odometer: EntityRole | None = None
     charge_state: EntityRole | None = None
     charge_type: EntityRole | None = None
@@ -253,6 +254,7 @@ class Vehicle:
     charge_end: EntityRole | None = None
     charge_power: EntityRole | None = None
     range: EntityRole | None = None
+    charging_error: EntityRole | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to a plain dict."""
@@ -271,6 +273,7 @@ class Vehicle:
             "mapping_id": self.mapping_id,
             "soc": _role_to_dict(self.soc),
             "soc_target": _role_to_dict(self.soc_target),
+            "soh": _role_to_dict(self.soh),
             "odometer": _role_to_dict(self.odometer),
             "charge_state": _role_to_dict(self.charge_state),
             "charge_type": _role_to_dict(self.charge_type),
@@ -280,6 +283,7 @@ class Vehicle:
             "charge_end": _role_to_dict(self.charge_end),
             "charge_power": _role_to_dict(self.charge_power),
             "range": _role_to_dict(self.range),
+            "charging_error": _role_to_dict(self.charging_error),
         }
 
     @classmethod
@@ -300,6 +304,7 @@ class Vehicle:
             mapping_id=data.get("mapping_id"),
             soc=_role_from_dict(data.get("soc")),
             soc_target=_role_from_dict(data.get("soc_target")),
+            soh=_role_from_dict(data.get("soh")),
             odometer=_role_from_dict(data.get("odometer")),
             charge_state=_role_from_dict(data.get("charge_state")),
             charge_type=_role_from_dict(data.get("charge_type")),
@@ -309,6 +314,7 @@ class Vehicle:
             charge_end=_role_from_dict(data.get("charge_end")),
             charge_power=_role_from_dict(data.get("charge_power")),
             range=_role_from_dict(data.get("range")),
+            charging_error=_role_from_dict(data.get("charging_error")),
         )
 
 
@@ -536,6 +542,7 @@ class Session:
 
     soc_start: float | None = None
     soc_end: float | None = None
+    soh_pct: float | None = None
     odometer_km: float | None = None
 
     energy_measured_kwh: float | None = None
@@ -613,6 +620,7 @@ class Session:
             "phases_recorded": self.phases_recorded,
             "soc_start": self.soc_start,
             "soc_end": self.soc_end,
+            "soh_pct": self.soh_pct,
             "odometer_km": self.odometer_km,
             "energy_measured_kwh": self.energy_measured_kwh,
             "energy_measured_session_kwh": self.energy_measured_session_kwh,
@@ -672,6 +680,7 @@ class Session:
             phases_recorded=data.get("phases_recorded", True),
             soc_start=data.get("soc_start"),
             soc_end=data.get("soc_end"),
+            soh_pct=data.get("soh_pct"),
             odometer_km=data.get("odometer_km"),
             energy_measured_kwh=data.get("energy_measured_kwh"),
             energy_measured_session_kwh=data.get("energy_measured_session_kwh"),
@@ -801,7 +810,7 @@ def overlapping_sessions(session: Session, others: Sequence[Session]) -> list[Se
     ]
 
 
-def migrate_session_data(data: dict[str, Any]) -> dict[str, Any]:
+def migrate_session_data(data: dict[str, Any], from_minor_version: int = 1) -> dict[str, Any]:
     """Bring one stored session of the previous schema up to date.
 
     A completed session whose energy is only estimated or vehicle-reported
@@ -809,6 +818,9 @@ def migrate_session_data(data: dict[str, Any]) -> dict[str, Any]:
     rules require.
     """
     result = dict(data)
+    result.setdefault("soh_pct", None)
+    if from_minor_version >= 2:
+        return result
     complete = result.get("status", SESSION_STATUS_COMPLETE) == SESSION_STATUS_COMPLETE
     unsettled = (
         result.get("energy_billed_kwh") is None

@@ -921,7 +921,9 @@ class VehicleSubentryFlow(ConfigSubentryFlow):
             errors["identify_by_vehicle_api"] = "identify_by_vehicle_api_requires_roles"
 
         if (
-            user_input.get("charge_state") or user_input.get("charge_type")
+            user_input.get("charge_state")
+            or user_input.get("charge_type")
+            or user_input.get("charging_error")
         ) and not self._pending.get("mapping_id"):
             errors["base"] = "charge_state_requires_mapping"
 
@@ -982,6 +984,7 @@ class VehicleSubentryFlow(ConfigSubentryFlow):
             mapping_id=data.get("mapping_id"),
             soc=resolver.build_role(self.hass, data.get("soc")),
             soc_target=resolver.build_role(self.hass, data.get("soc_target")),
+            soh=resolver.build_role(self.hass, data.get("soh")),
             odometer=resolver.build_role(self.hass, data.get("odometer")),
             charge_state=resolver.build_role(self.hass, data.get("charge_state")),
             charge_type=resolver.build_role(self.hass, data.get("charge_type")),
@@ -991,6 +994,7 @@ class VehicleSubentryFlow(ConfigSubentryFlow):
             charge_end=resolver.build_role(self.hass, data.get("charge_end")),
             charge_power=resolver.build_role(self.hass, data.get("charge_power")),
             range=resolver.build_role(self.hass, data.get("range")),
+            charging_error=resolver.build_role(self.hass, data.get("charging_error")),
         )
 
         if self._subentry:
@@ -1076,6 +1080,10 @@ class VehicleSubentryFlow(ConfigSubentryFlow):
                                 },
                             ): vol.Any(None, EntitySelector()),
                             vol.Optional(
+                                "soh",
+                                description={"suggested_value": _entity_id(d.soh) if d else None},
+                            ): vol.Any(None, EntitySelector()),
+                            vol.Optional(
                                 "odometer",
                                 description={
                                     "suggested_value": _entity_id(d.odometer) if d else None
@@ -1126,6 +1134,12 @@ class VehicleSubentryFlow(ConfigSubentryFlow):
                             vol.Optional(
                                 "range",
                                 description={"suggested_value": _entity_id(d.range) if d else None},
+                            ): vol.Any(None, EntitySelector()),
+                            vol.Optional(
+                                "charging_error",
+                                description={
+                                    "suggested_value": _entity_id(d.charging_error) if d else None
+                                },
                             ): vol.Any(None, EntitySelector()),
                         }
                     ),

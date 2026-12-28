@@ -262,7 +262,7 @@ q.elementStyles = [], q.shadowRootOptions = { mode: "open" }, q[re("elementPrope
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const Fe = globalThis, Xe = (r) => r, pe = Fe.trustedTypes, Qe = pe ? pe.createPolicy("lit-html", { createHTML: (r) => r }) : void 0, $t = "$lit$", R = `lit$${Math.random().toFixed(9).slice(2)}$`, yt = "?" + R, Kt = `<${yt}>`, L = document, se = () => L.createComment(""), ne = (r) => r === null || typeof r != "object" && typeof r != "function", Ve = Array.isArray, Zt = (r) => Ve(r) || typeof r?.[Symbol.iterator] == "function", ke = `[ 	
+const Fe = globalThis, Xe = (r) => r, pe = Fe.trustedTypes, Qe = pe ? pe.createPolicy("lit-html", { createHTML: (r) => r }) : void 0, $t = "$lit$", I = `lit$${Math.random().toFixed(9).slice(2)}$`, yt = "?" + I, Kt = `<${yt}>`, L = document, se = () => L.createComment(""), ne = (r) => r === null || typeof r != "object" && typeof r != "function", Ve = Array.isArray, Zt = (r) => Ve(r) || typeof r?.[Symbol.iterator] == "function", ke = `[ 	
 \f\r]`, ee = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, et = /-->/g, tt = />/g, V = RegExp(`>|${ke}(?:([^\\s"'>=/]+)(${ke}*=${ke}*(?:[^ 	
 \f\r"'\`<>=]|("|')|))|$)`, "g"), rt = /'/g, it = /"/g, bt = /^(?:script|style|textarea|title)$/i, Gt = (r) => (e, ...t) => ({ _$litType$: r, strings: e, values: t }), o = Gt(1), j = Symbol.for("lit-noChange"), d = Symbol.for("lit-nothing"), st = /* @__PURE__ */ new WeakMap(), H = L.createTreeWalker(L, 129);
 function wt(r, e) {
@@ -274,10 +274,10 @@ const Jt = (r, e) => {
   let s, n = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", a = ee;
   for (let c = 0; c < t; c++) {
     const l = r[c];
-    let _, p, h = -1, v = 0;
-    for (; v < l.length && (a.lastIndex = v, p = a.exec(l), p !== null); ) v = a.lastIndex, a === ee ? p[1] === "!--" ? a = et : p[1] !== void 0 ? a = tt : p[2] !== void 0 ? (bt.test(p[2]) && (s = RegExp("</" + p[2], "g")), a = V) : p[3] !== void 0 && (a = V) : a === V ? p[0] === ">" ? (a = s ?? ee, h = -1) : p[1] === void 0 ? h = -2 : (h = a.lastIndex - p[2].length, _ = p[1], a = p[3] === void 0 ? V : p[3] === '"' ? it : rt) : a === it || a === rt ? a = V : a === et || a === tt ? a = ee : (a = V, s = void 0);
+    let _, p, h = -1, $ = 0;
+    for (; $ < l.length && (a.lastIndex = $, p = a.exec(l), p !== null); ) $ = a.lastIndex, a === ee ? p[1] === "!--" ? a = et : p[1] !== void 0 ? a = tt : p[2] !== void 0 ? (bt.test(p[2]) && (s = RegExp("</" + p[2], "g")), a = V) : p[3] !== void 0 && (a = V) : a === V ? p[0] === ">" ? (a = s ?? ee, h = -1) : p[1] === void 0 ? h = -2 : (h = a.lastIndex - p[2].length, _ = p[1], a = p[3] === void 0 ? V : p[3] === '"' ? it : rt) : a === it || a === rt ? a = V : a === et || a === tt ? a = ee : (a = V, s = void 0);
     const b = a === V && r[c + 1].startsWith("/>") ? " " : "";
-    n += a === ee ? l + Kt : h >= 0 ? (i.push(_), l.slice(0, h) + $t + l.slice(h) + R + b) : l + R + (h === -2 ? c : b);
+    n += a === ee ? l + Kt : h >= 0 ? (i.push(_), l.slice(0, h) + $t + l.slice(h) + I + b) : l + I + (h === -2 ? c : b);
   }
   return [wt(r, n + (r[t] || "<?>") + (e === 2 ? "</svg>" : e === 3 ? "</math>" : "")), i];
 };
@@ -294,21 +294,21 @@ class ae {
     for (; (s = H.nextNode()) !== null && l.length < c; ) {
       if (s.nodeType === 1) {
         if (s.hasAttributes()) for (const h of s.getAttributeNames()) if (h.endsWith($t)) {
-          const v = p[a++], b = s.getAttribute(h).split(R), F = /([.?@])?(.*)/.exec(v);
+          const $ = p[a++], b = s.getAttribute(h).split(I), F = /([.?@])?(.*)/.exec($);
           l.push({ type: 1, index: n, name: F[2], strings: b, ctor: F[1] === "." ? Qt : F[1] === "?" ? er : F[1] === "@" ? tr : $e }), s.removeAttribute(h);
-        } else h.startsWith(R) && (l.push({ type: 6, index: n }), s.removeAttribute(h));
+        } else h.startsWith(I) && (l.push({ type: 6, index: n }), s.removeAttribute(h));
         if (bt.test(s.tagName)) {
-          const h = s.textContent.split(R), v = h.length - 1;
-          if (v > 0) {
+          const h = s.textContent.split(I), $ = h.length - 1;
+          if ($ > 0) {
             s.textContent = pe ? pe.emptyScript : "";
-            for (let b = 0; b < v; b++) s.append(h[b], se()), H.nextNode(), l.push({ type: 2, index: ++n });
-            s.append(h[v], se());
+            for (let b = 0; b < $; b++) s.append(h[b], se()), H.nextNode(), l.push({ type: 2, index: ++n });
+            s.append(h[$], se());
           }
         }
       } else if (s.nodeType === 8) if (s.data === yt) l.push({ type: 2, index: n });
       else {
         let h = -1;
-        for (; (h = s.data.indexOf(R, h + 1)) !== -1; ) l.push({ type: 7, index: n }), h += R.length - 1;
+        for (; (h = s.data.indexOf(I, h + 1)) !== -1; ) l.push({ type: 7, index: n }), h += I.length - 1;
       }
       n++;
     }
@@ -545,7 +545,7 @@ const ar = { attribute: !0, type: String, converter: _e, reflect: !1, hasChanged
   }
   throw Error("Unsupported decorator location: " + i);
 };
-function m(r) {
+function v(r) {
   return (e, t) => typeof t == "object" ? or(r, e, t) : ((i, s, n) => {
     const a = s.hasOwnProperty(n);
     return s.constructor.createProperty(n, i), a ? Object.getOwnPropertyDescriptor(s, n) : void 0;
@@ -557,7 +557,7 @@ function m(r) {
  * SPDX-License-Identifier: BSD-3-Clause
  */
 function u(r) {
-  return m({ ...r, state: !0, attribute: !1 });
+  return v({ ...r, state: !0, attribute: !1 });
 }
 const y = "–";
 function N(r, e, t) {
@@ -631,7 +631,7 @@ function E(r) {
   const t = Math.floor(e / 60), i = String(e % 60).padStart(2, "0");
   return `${t}:${i} h`;
 }
-function I(r, e) {
+function A(r, e) {
   return r === null ? y : `${N(r, e, 0)} %`;
 }
 function Le(r, e) {
@@ -738,7 +738,7 @@ function vr(r, e) {
 function $r(r, e, t) {
   if (r.soc_start === null && r.soc === null)
     return null;
-  const i = r.soc_start !== null && r.soc !== null ? `${I(r.soc_start, t)} → ${I(r.soc, t)}` : I(r.soc ?? r.soc_start, t);
+  const i = r.soc_start !== null && r.soc !== null ? `${A(r.soc_start, t)} → ${A(r.soc, t)}` : A(r.soc ?? r.soc_start, t);
   return r.soc_target === null ? i : `${i} (${e("live_soc_target", { target: r.soc_target })})`;
 }
 function yr(r, e, t) {
@@ -858,7 +858,7 @@ function Ur(r, e) {
 function Rr(r, e) {
   return r.charge_error_source === "wallbox" ? e("flag_charge_error_wallbox") : r.charge_error_source === "vehicle" ? e("flag_charge_error_vehicle") : null;
 }
-const A = k`
+const T = k`
   :host {
     color: var(--primary-text-color);
     font-family: var(--paper-font-body1_-_font-family, inherit);
@@ -968,7 +968,7 @@ var Ir = Object.defineProperty, D = (r, e, t, i) => {
   return s && Ir(e, t, s), s;
 };
 const Nr = "ev_charging/live/subscribe", Dr = 1e3;
-class T extends w {
+class O extends w {
   constructor() {
     super(...arguments), this._config = {}, this._received = 0, this._now = Date.now(), this._failed = !1, this._noWallbox = !1, this._started = !1;
   }
@@ -1094,14 +1094,14 @@ class T extends w {
     }), c = a === null ? d : this._row(t("live_charge_end"), a);
     let l = d, _ = d;
     if (e.kind === "wallbox") {
-      const p = fr(e), h = Ur(e, t), v = e.energy_grid_kwh === null || e.energy_solar_kwh === null ? h.split === null ? d : this._row(`${t("detail_energy_grid")} / ${t("detail_energy_solar")}`, h.split) : this._row(
+      const p = fr(e), h = Ur(e, t), $ = e.energy_grid_kwh === null || e.energy_solar_kwh === null ? h.split === null ? d : this._row(`${t("detail_energy_grid")} / ${t("detail_energy_solar")}`, h.split) : this._row(
         `${t("detail_energy_grid")} / ${t("detail_energy_solar")}`,
         `${x(e.energy_grid_kwh, s)} / ${x(
           e.energy_solar_kwh,
           s
         )}${p === null ? "" : ` (${t("live_solar_share", { percent: Math.round(p) })})`}`
       ), b = e.effective_price === null ? d : this._row(t("live_price"), cr(e.effective_price, s, n));
-      l = o`${v}
+      l = o`${$}
         ${this._row(t("live_cost"), h.cost ?? G(e.cost, s, n))}
         ${b}`;
     } else {
@@ -1166,7 +1166,7 @@ class T extends w {
   }
   static {
     this.styles = [
-      A,
+      T,
       k`
       :host {
         display: block;
@@ -1273,29 +1273,29 @@ class T extends w {
   }
 }
 D([
-  m({ attribute: !1 })
-], T.prototype, "hass");
+  v({ attribute: !1 })
+], O.prototype, "hass");
 D([
   u()
-], T.prototype, "_config");
+], O.prototype, "_config");
 D([
   u()
-], T.prototype, "_t");
+], O.prototype, "_t");
 D([
   u()
-], T.prototype, "_live");
+], O.prototype, "_live");
 D([
   u()
-], T.prototype, "_received");
+], O.prototype, "_received");
 D([
   u()
-], T.prototype, "_now");
+], O.prototype, "_now");
 D([
   u()
-], T.prototype, "_failed");
+], O.prototype, "_failed");
 D([
   u()
-], T.prototype, "_noWallbox");
+], O.prototype, "_noWallbox");
 async function St(r, e) {
   return (await r.callWS({
     type: "ev_charging/sessions/list",
@@ -1625,13 +1625,13 @@ class J extends w {
       <dl>
         ${this._row(e("total_energy"), x(c.energy_kwh, i, c.energy_is_estimate))}
         ${this._row(e("total_cost"), G(c.cost, i, t.config.currency))}
-        ${this._row(e("month_solar_share"), I(l, i))}
+        ${this._row(e("month_solar_share"), A(l, i))}
       </dl>
     `;
   }
   static {
     this.styles = [
-      A,
+      T,
       k`
       :host {
         display: block;
@@ -1676,7 +1676,7 @@ class J extends w {
   }
 }
 de([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], J.prototype, "hass");
 de([
   u()
@@ -1783,7 +1783,7 @@ function yi(r, e) {
   return t;
 }
 const bi = "M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z";
-function $(r, e) {
+function m(r, e) {
   return e === null || e === "" || e === y ? d : o`<dt class="muted">${r}</dt>
     <dd>${e}</dd>`;
 }
@@ -1833,32 +1833,33 @@ function xi(r, e, t) {
   </table>`;
 }
 function Tt(r, e, t) {
-  const i = t.locale.language, s = t.config.time_zone, n = e("detail_not_recorded"), a = r.soc_start === null && r.soc_end === null ? null : `${I(r.soc_start, i)} → ${I(r.soc_end, i)}`;
+  const i = t.locale.language, s = t.config.time_zone, n = e("detail_not_recorded"), a = r.soc_start === null && r.soc_end === null ? null : `${A(r.soc_start, i)} → ${A(r.soc_end, i)}`;
   return o`<div class="body">
     <dl>
-      ${$(e("detail_plug_start"), C(r.plug_start, i, s))}
-      ${$(e("detail_plug_end"), C(r.plug_end, i, s))}
-      ${$(e("detail_plug_duration"), E(r.plug_duration_min))}
-      ${$(e("detail_charge_duration"), E(r.charge_duration_min))}
-      ${r.pause_duration_min ? $(e("detail_pause_duration"), E(r.pause_duration_min)) : d}
-      ${$(e("detail_soc"), a)}
-      ${$(e("detail_odometer"), Le(r.odometer_km, i))}
-      ${$(e("detail_power_avg"), xt(r.power_avg_kw, i))}
-      ${r.location === "home" ? o`${$(
+      ${m(e("detail_plug_start"), C(r.plug_start, i, s))}
+      ${m(e("detail_plug_end"), C(r.plug_end, i, s))}
+      ${m(e("detail_plug_duration"), E(r.plug_duration_min))}
+      ${m(e("detail_charge_duration"), E(r.charge_duration_min))}
+      ${r.pause_duration_min ? m(e("detail_pause_duration"), E(r.pause_duration_min)) : d}
+      ${m(e("detail_soc"), a)}
+      ${r.soh_pct !== null ? m(e("detail_soh"), A(r.soh_pct, i)) : d}
+      ${m(e("detail_odometer"), Le(r.odometer_km, i))}
+      ${m(e("detail_power_avg"), xt(r.power_avg_kw, i))}
+      ${r.location === "home" ? o`${m(
     e("detail_energy_grid"),
     r.energy_grid_kwh === null ? n : x(r.energy_grid_kwh, i)
   )}
-          ${$(
+          ${m(
     e("detail_energy_solar"),
     r.energy_solar_kwh === null ? n : x(r.energy_solar_kwh, i)
   )}` : d}
-      ${r.energy_unallocated_kwh > 0 ? $(e("detail_energy_unallocated"), x(r.energy_unallocated_kwh, i)) : d}
-      ${$(e("detail_card"), r.card_label ?? r.card_uid)}
-      ${$(e("detail_identification"), e(`identification_${r.identification_source}`))}
-      ${$(e("detail_address"), wi(r, e))}
-      ${$(e("detail_provider"), r.provider)}
-      ${$(e("detail_note"), r.note)}
-      ${r.open_fields.length > 0 ? $(
+      ${r.energy_unallocated_kwh > 0 ? m(e("detail_energy_unallocated"), x(r.energy_unallocated_kwh, i)) : d}
+      ${m(e("detail_card"), r.card_label ?? r.card_uid)}
+      ${m(e("detail_identification"), e(`identification_${r.identification_source}`))}
+      ${m(e("detail_address"), wi(r, e))}
+      ${m(e("detail_provider"), r.provider)}
+      ${m(e("detail_note"), r.note)}
+      ${r.open_fields.length > 0 ? m(
     e("detail_open_fields"),
     r.open_fields.map((c) => mi(c, e)).join(", ")
   ) : d}
@@ -2139,7 +2140,7 @@ var Oi = Object.defineProperty, g = (r, e, t, i) => {
     (a = r[n]) && (s = a(e, t, s) || s);
   return s && Oi(e, t, s), s;
 };
-const Mi = 600 * 1e3, Pi = 4e3, O = "__create__", Ui = "session_overlap", M = (r) => `vehicle:${r}`, P = (r) => `plug_end:${r}`;
+const Mi = 600 * 1e3, Pi = 4e3, M = "__create__", Ui = "session_overlap", P = (r) => `vehicle:${r}`, U = (r) => `plug_end:${r}`;
 function Me(r) {
   const e = new Date(r ?? "");
   return Number.isNaN(e.getTime()) ? void 0 : e.toISOString();
@@ -2159,7 +2160,7 @@ function gt(r) {
     <path d=${r} fill="currentColor"></path>
   </svg>`;
 }
-const f = class U extends w {
+const f = class R extends w {
   constructor() {
     super(...arguments), this._years = [], this._vehicles = [], this._failed = !1, this._transferEnabled = !1, this._metric = "energy", this._editingId = null, this._editValues = {}, this._vehicleDraft = {}, this._busyId = null, this._editError = {}, this._creating = !1, this._createValues = {}, this._notice = null, this._overlaps = {}, this._mergeSelection = [], this._mergeOdometer = {}, this._mergeConfirming = !1, this._mergeBusy = !1, this._mergeFailed = !1, this._mergeRequest = 0, this._started = !1, this._openRequested = !1;
   }
@@ -2524,21 +2525,21 @@ const f = class U extends w {
   }
   _setVehicleDraft(e, t) {
     this._vehicleDraft = { ...this._vehicleDraft, [e]: t }, this._checkOverlap(
-      M(e),
+      P(e),
       t ? { session_id: e, vehicle_id: t } : void 0
     );
   }
   _setEditField(e, t, i) {
     if (this._setDraft(e, t, i), t === "plug_end") {
       const s = Me(i);
-      this._checkOverlap(P(e), s ? { session_id: e, plug_end: s } : void 0);
+      this._checkOverlap(U(e), s ? { session_id: e, plug_end: s } : void 0);
     }
   }
   // Asks what a form would overlap. Only the answer to the latest request for
   // a form is kept; without a complete request the warning is dropped.
   async _checkOverlap(e, t) {
     if (!t || !this.hass) {
-      this._overlaps = U._omit(this._overlaps, e);
+      this._overlaps = R._omit(this._overlaps, e);
       return;
     }
     const i = JSON.stringify(t);
@@ -2551,7 +2552,7 @@ const f = class U extends w {
           [e]: { query: i, sessions: s, confirmed: !1 }
         });
       } catch (s) {
-        console.error("ev_charging: checking for overlaps failed", s), this._overlaps = U._omit(this._overlaps, e);
+        console.error("ev_charging: checking for overlaps failed", s), this._overlaps = R._omit(this._overlaps, e);
       }
     }
   }
@@ -2600,20 +2601,20 @@ const f = class U extends w {
   _recheckOverlaps(e) {
     for (const t of e) {
       const i = this._overlaps[t]?.query;
-      i !== void 0 && (this._overlaps = U._omit(this._overlaps, t), this._checkOverlap(t, JSON.parse(i)));
+      i !== void 0 && (this._overlaps = R._omit(this._overlaps, t), this._checkOverlap(t, JSON.parse(i)));
     }
   }
   async _run(e, t, i) {
     this._busyId = e;
     try {
-      await t(), this._editValues = U._omit(this._editValues, e), this._editError = U._omit(this._editError, e), this._editingId === e && (this._editingId = null);
-      for (const s of [e, M(e), P(e)])
-        this._overlaps = U._omit(this._overlaps, s);
+      await t(), this._editValues = R._omit(this._editValues, e), this._editError = R._omit(this._editError, e), this._editingId === e && (this._editingId = null);
+      for (const s of [e, P(e), U(e)])
+        this._overlaps = R._omit(this._overlaps, s);
       return this._showNotice(this._t?.("edit_saved") ?? ""), await i(), !0;
     } catch (s) {
       console.error("ev_charging: session correction failed", s);
       const n = s.code === Ui, a = this._t?.(n ? "edit_overlap_error" : "edit_error") ?? "error";
-      return this._editError = { ...this._editError, [e]: a }, n && this._recheckOverlaps([e, M(e), P(e)]), !1;
+      return this._editError = { ...this._editError, [e]: a }, n && this._recheckOverlaps([e, P(e), U(e)]), !1;
     } finally {
       this._busyId = null;
     }
@@ -2626,7 +2627,7 @@ const f = class U extends w {
   }
   async _saveUpdate(e, t) {
     const i = It(this._editValues[e.id] ?? {});
-    Object.keys(i).length !== 0 && (this._overlapConfirmed(P(e.id)) && (i.confirm_overlap = !0), await this._run(e.id, () => lt(this.hass, e.id, i), t));
+    Object.keys(i).length !== 0 && (this._overlapConfirmed(U(e.id)) && (i.confirm_overlap = !0), await this._run(e.id, () => lt(this.hass, e.id, i), t));
   }
   async _confirmEstimate(e, t) {
     await this._run(
@@ -2639,7 +2640,7 @@ const f = class U extends w {
     const i = this._vehicleDraft[e.id];
     if (!i)
       return;
-    const s = this._overlapConfirmed(M(e.id));
+    const s = this._overlapConfirmed(P(e.id));
     await this._run(
       e.id,
       () => Wr(this.hass, e.id, i, s),
@@ -2698,26 +2699,26 @@ const f = class U extends w {
     )}
             <button
               class="text"
-              ?disabled=${_ || !this._vehicleDraft[e.id] || this._overlapBlocks(M(e.id))}
+              ?disabled=${_ || !this._vehicleDraft[e.id] || this._overlapBlocks(P(e.id))}
               @click=${() => this._saveVehicle(e, i)}
             >
               ${t("edit_assign_vehicle")}
             </button>
           </div>` : d}
-      ${this._renderOverlap(M(e.id), t)}
+      ${this._renderOverlap(P(e.id), t)}
       ${c.length > 0 ? _t(
       e,
       c,
       l,
-      (h, v) => this._setEditField(e.id, h, v),
+      (h, $) => this._setEditField(e.id, h, $),
       t,
       this._currencySymbol()
     ) : d}
-      ${this._renderOverlap(P(e.id), t)}
+      ${this._renderOverlap(U(e.id), t)}
       <div class="edit-actions">
         ${c.length > 0 ? o`<button
               class="text"
-              ?disabled=${_ || !pt(l) || this._overlapBlocks(P(e.id))}
+              ?disabled=${_ || !pt(l) || this._overlapBlocks(U(e.id))}
               @click=${() => this._saveUpdate(e, i)}
             >
               ${t("edit_save")}
@@ -2754,7 +2755,7 @@ const f = class U extends w {
     this._editingId = this._editingId === e ? null : e;
   }
   _toggleCreate() {
-    this._creating = !this._creating, this._creating || (this._createValues = {}, this._overlaps = U._omit(this._overlaps, O));
+    this._creating = !this._creating, this._creating || (this._createValues = {}, this._overlaps = R._omit(this._overlaps, M));
   }
   async _createNew(e) {
     const t = this._createValues;
@@ -2765,7 +2766,7 @@ const f = class U extends w {
       plug_start: new Date(t.plug_start).toISOString(),
       plug_end: new Date(t.plug_end).toISOString()
     };
-    t.vehicle_id && (i.vehicle_id = t.vehicle_id), t.soc_start && (i.soc_start = Number(t.soc_start)), t.soc_end && (i.soc_end = Number(t.soc_end)), t.odometer_km && (i.odometer_km = Number(t.odometer_km)), t.energy_billed_kwh && (i.energy_billed_kwh = Number(t.energy_billed_kwh)), t.charge_type && (i.charge_type = t.charge_type), t.cost && (i.cost = Number(t.cost)), t.address && (i.address = t.address), t.note && (i.note = t.note), t.provider && (i.provider = t.provider), this._overlapConfirmed(O) && (i.confirm_overlap = !0), await this._run(O, () => Br(this.hass, i), e) && (this._creating = !1, this._createValues = {});
+    t.vehicle_id && (i.vehicle_id = t.vehicle_id), t.soc_start && (i.soc_start = Number(t.soc_start)), t.soc_end && (i.soc_end = Number(t.soc_end)), t.odometer_km && (i.odometer_km = Number(t.odometer_km)), t.energy_billed_kwh && (i.energy_billed_kwh = Number(t.energy_billed_kwh)), t.charge_type && (i.charge_type = t.charge_type), t.cost && (i.cost = Number(t.cost)), t.address && (i.address = t.address), t.note && (i.note = t.note), t.provider && (i.provider = t.provider), this._overlapConfirmed(M) && (i.confirm_overlap = !0), await this._run(M, () => Br(this.hass, i), e) && (this._creating = !1, this._createValues = {});
   }
   _renderCorrection(e, t) {
     if (!this._yearSessions)
@@ -2849,13 +2850,13 @@ const f = class U extends w {
     )}
         <button
           class="text"
-          ?disabled=${n || !c || c === e.vehicle_id || this._overlapBlocks(M(e.id))}
+          ?disabled=${n || !c || c === e.vehicle_id || this._overlapBlocks(P(e.id))}
           @click=${() => this._saveVehicle(e, i)}
         >
           ${t("edit_assign_vehicle")}
         </button>
       </div>
-      ${this._renderOverlap(M(e.id), t)}
+      ${this._renderOverlap(P(e.id), t)}
       ${_t(
       e,
       a,
@@ -2864,11 +2865,11 @@ const f = class U extends w {
       t,
       this._currencySymbol()
     )}
-      ${this._renderOverlap(P(e.id), t)}
+      ${this._renderOverlap(U(e.id), t)}
       <div class="edit-actions">
         <button
           class="text"
-          ?disabled=${n || !pt(s) || this._overlapBlocks(P(e.id))}
+          ?disabled=${n || !pt(s) || this._overlapBlocks(U(e.id))}
           @click=${() => this._saveUpdate(e, i)}
         >
           ${t("edit_save")}
@@ -2960,7 +2961,7 @@ const f = class U extends w {
                   step="0.1"
                   .value=${this._mergeOdometer[h.id] ?? ""}
                   ?disabled=${p}
-                  @input=${(v) => this._setMergeOdometer(h.id, v.target.value)}
+                  @input=${($) => this._setMergeOdometer(h.id, $.target.value)}
                 />
               </label>`
     )}
@@ -3002,12 +3003,12 @@ const f = class U extends w {
   _renderCreateForm(e, t) {
     const i = this._createValues, s = (l, _) => {
       this._createValues = { ...this._createValues, [l]: _ };
-      const { vehicle_id: p, plug_start: h, plug_end: v } = this._createValues, b = Me(h), F = Me(v);
+      const { vehicle_id: p, plug_start: h, plug_end: $ } = this._createValues, b = Me(h), F = Me($);
       this._checkOverlap(
-        O,
+        M,
         p && b && F ? { vehicle_id: p, plug_start: b, plug_end: F } : void 0
       );
-    }, n = this._busyId === O, a = this._editError[O], c = !!(i.location && i.plug_start && i.plug_end);
+    }, n = this._busyId === M, a = this._editError[M], c = !!(i.location && i.plug_start && i.plug_end);
     return o`<div class="edit-form">
       <div class="edit-fields">
         <label class="edit-row">
@@ -3133,11 +3134,11 @@ const f = class U extends w {
           />
         </label>
       </div>
-      ${this._renderOverlap(O, e)}
+      ${this._renderOverlap(M, e)}
       <div class="edit-actions">
         <button
           class="text"
-          ?disabled=${n || !c || this._overlapBlocks(O)}
+          ?disabled=${n || !c || this._overlapBlocks(M)}
           @click=${() => this._createNew(t)}
         >
           ${e("edit_create")}
@@ -3210,7 +3211,7 @@ const f = class U extends w {
   }
   static {
     this.styles = [
-      A,
+      T,
       Ot,
       Ti,
       k`
@@ -3690,10 +3691,10 @@ const f = class U extends w {
   }
 };
 g([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], f.prototype, "hass");
 g([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], f.prototype, "initialState");
 g([
   u()
@@ -3809,7 +3810,7 @@ class he extends w {
   }
   static {
     this.styles = [
-      A,
+      T,
       k`
       :host {
         display: block;
@@ -3858,16 +3859,16 @@ class he extends w {
   }
 }
 be([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], he.prototype, "hass");
 be([
-  m({ type: Boolean })
+  v({ type: Boolean })
 ], he.prototype, "narrow");
 be([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], he.prototype, "route");
 be([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], he.prototype, "panel");
 var ji = Object.defineProperty, Nt = (r, e, t, i) => {
   for (var s = void 0, n = r.length - 1, a; n >= 0; n--)
@@ -3896,7 +3897,7 @@ class Be extends w {
   }
   static {
     this.styles = [
-      A,
+      T,
       k`
       :host {
         display: block;
@@ -3922,10 +3923,10 @@ class Be extends w {
   }
 }
 Nt([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], Be.prototype, "hass");
 Nt([
-  m({ type: Boolean, reflect: !0, attribute: "is-panel" })
+  v({ type: Boolean, reflect: !0, attribute: "is-panel" })
 ], Be.prototype, "isPanel");
 var Wi = Object.defineProperty, qe = (r, e, t, i) => {
   for (var s = void 0, n = r.length - 1, a; n >= 0; n--)
@@ -3943,7 +3944,7 @@ class we extends w {
     </ul>`;
   }
   _renderSession(e, t) {
-    const i = this.hass, s = i.locale.language, n = e.soc_start !== null && e.soc_end !== null ? `${I(e.soc_start, s)} → ${I(e.soc_end, s)}` : d;
+    const i = this.hass, s = i.locale.language, n = e.soc_start !== null && e.soc_end !== null ? `${A(e.soc_start, s)} → ${A(e.soc_end, s)}` : d;
     return o`<li>
       <details>
         <summary>
@@ -3976,7 +3977,7 @@ class we extends w {
   }
   static {
     this.styles = [
-      A,
+      T,
       Ot,
       k`
       :host {
@@ -4054,13 +4055,13 @@ class we extends w {
   }
 }
 qe([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], we.prototype, "hass");
 qe([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], we.prototype, "t");
 qe([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], we.prototype, "sessions");
 var Bi = Object.defineProperty, z = (r, e, t, i) => {
   for (var s = void 0, n = r.length - 1, a; n >= 0; n--)
@@ -4146,7 +4147,7 @@ class X extends w {
   }
   static {
     this.styles = [
-      A,
+      T,
       k`
       :host {
         display: block;
@@ -4168,7 +4169,7 @@ class X extends w {
   }
 }
 z([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], X.prototype, "hass");
 z([
   u()
@@ -4225,7 +4226,7 @@ class xe extends w {
   }
   static {
     this.styles = [
-      A,
+      T,
       k`
       label {
         display: flex;
@@ -4248,7 +4249,7 @@ class xe extends w {
   }
 }
 z([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], xe.prototype, "hass");
 z([
   u()
@@ -4304,7 +4305,7 @@ class B extends w {
   }
   static {
     this.styles = [
-      A,
+      T,
       k`
       section {
         display: flex;
@@ -4453,10 +4454,10 @@ class B extends w {
   }
 }
 Q([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], B.prototype, "hass");
 Q([
-  m({ attribute: !1 })
+  v({ attribute: !1 })
 ], B.prototype, "t");
 Q([
   u()
@@ -4501,7 +4502,7 @@ ts(
     ["ev-charging-panel-card", Be],
     ["ev-charging-recent-card", X],
     ["ev-charging-recent-card-editor", xe],
-    ["ev-charging-live-card", T],
+    ["ev-charging-live-card", O],
     ["ev-charging-month-card", J]
   ],
   {

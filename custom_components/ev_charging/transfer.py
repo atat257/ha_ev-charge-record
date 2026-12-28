@@ -323,6 +323,7 @@ _SESSION_NUMBER_FIELDS = (
     "pause_duration_min",
     "soc_start",
     "soc_end",
+    "soh_pct",
     "odometer_km",
     "energy_measured_kwh",
     "energy_measured_session_kwh",

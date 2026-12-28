@@ -103,6 +103,7 @@ def _vehicle_roles(vehicle: Vehicle) -> list[tuple[str, EntityRole | None, bool]
     return [
         ("soc", vehicle.soc, True),
         ("soc_target", vehicle.soc_target, True),
+        ("soh", vehicle.soh, True),
         ("odometer", vehicle.odometer, True),
         ("charge_state", vehicle.charge_state, False),
         ("charge_type", vehicle.charge_type, False),
@@ -112,6 +113,7 @@ def _vehicle_roles(vehicle: Vehicle) -> list[tuple[str, EntityRole | None, bool]
         ("charge_end", vehicle.charge_end, False),
         ("charge_power", vehicle.charge_power, True),
         ("range", vehicle.range, True),
+        ("charging_error", vehicle.charging_error, False),
     ]
 
 

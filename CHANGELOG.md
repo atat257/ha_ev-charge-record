@@ -2,6 +2,14 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning according to [SemVer](https://semver.org/).
 
+## [0.6.15] - 2026-12-28
+
+### Added
+
+- Optional vehicle role for the battery state of health; the value at the start of a session is stored, shown in the session details and included in export and import
+- Optional vehicle role for the cause of a charging error; the error notification names the cause
+- Mercedes me connect: values of the `charging_error` sensor of `mbapi2020`
+
 ## [0.6.14] - 2026-12-28
 
 ### Fixed

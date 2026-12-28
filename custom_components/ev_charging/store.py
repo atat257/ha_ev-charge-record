@@ -110,7 +110,9 @@ class _SessionStore(_MigratingStore):
         self, old_major_version: int, old_minor_version: int, old_data: dict[str, Any]
     ) -> dict[str, Any]:
         data = await super()._async_migrate_func(old_major_version, old_minor_version, old_data)
-        sessions = [migrate_session_data(item) for item in data.get("sessions", [])]
+        sessions = [
+            migrate_session_data(item, old_minor_version) for item in data.get("sessions", [])
+        ]
         _LOGGER.info("Migrated %s sessions of %s", len(sessions), self.key)
         return {**data, "sessions": sessions}
 
