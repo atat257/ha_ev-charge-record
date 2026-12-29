@@ -36,7 +36,7 @@ from .const import (
 )
 from .corrections import NON_NEGATIVE, PERCENT, cv_offset_datetime
 from .models import Session
-from .store import SessionYearStore, async_list_session_years
+from .store import SessionYearStore, async_list_session_years, async_remove_store_copies
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -129,6 +129,8 @@ async def _async_handle_delete_all_data(hass: HomeAssistant, call: ServiceCall) 
             await entry.runtime_data.manager.async_refresh_followups()
     await efficiency.async_recompute(hass)
     await journal.async_clear(hass)
+    # Last, because reading a store can migrate it and leave a new copy.
+    await async_remove_store_copies(hass)
     journal.add_admin(hass, SERVICE_DELETE_ALL_DATA, user_id=call.context.user_id, years=years)
     _LOGGER.info("Deleted all ev_charging session data for years: %s", years)
 

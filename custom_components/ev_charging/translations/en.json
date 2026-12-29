@@ -791,7 +791,7 @@
   "services": {
     "delete_all_data": {
       "name": "Delete all data",
-      "description": "Permanently deletes every stored charging session of every year.",
+      "description": "Permanently deletes every stored charging session of every year, including the backup copies of the data files.",
       "fields": {
         "confirm": {
           "name": "Confirm",

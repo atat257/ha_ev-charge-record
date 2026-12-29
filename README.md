@@ -1,4 +1,4 @@
-# ha_ev-charge-record
+# EV Charge Record
 
 Home Assistant integration that records charging sessions of electric vehicles: at your own wallbox, and on the road through the vehicle integration.
 
@@ -26,14 +26,14 @@ The integration only records. It does not control the wallbox or the vehicle.
 | Device | Source integration |
 |---|---|
 | KEBA KeContact P40 | FENECON FEMS / OpenEMS (`ha_openems`) 1.7.2 or newer |
-| KEBA KeContact P20 / P30 (UDP) | `ha_openems` 1.7.2 or newer |
-| Webasto Next | `ha_openems` 1.7.2 or newer |
-| Spelsberg SMART | `ha_openems` 1.7.2 or newer |
-| ABL eMH (Modbus) | `ha_openems` 1.7.2 or newer |
-| Alfen Eve (Modbus) | `ha_openems` 1.7.2 or newer |
-| Hardy Barth cPH2 / Salia | `ha_openems` 1.7.2 or newer |
-| Heidelberg Energy Control Connect | `ha_openems` 1.7.2 or newer |
-| Mennekes Amtron (Modbus) | `ha_openems` 1.7.2 or newer |
+| KEBA KeContact P20 / P30 (UDP) | FENECON FEMS / OpenEMS (`ha_openems`) 1.7.2 or newer |
+| Webasto Next | FENECON FEMS / OpenEMS (`ha_openems`) 1.7.2 or newer |
+| Spelsberg SMART | FENECON FEMS / OpenEMS (`ha_openems`) 1.7.2 or newer |
+| ABL eMH (Modbus) | FENECON FEMS / OpenEMS (`ha_openems`) 1.7.2 or newer |
+| Alfen Eve (Modbus) | FENECON FEMS / OpenEMS (`ha_openems`) 1.7.2 or newer |
+| Hardy Barth cPH2 / Salia | FENECON FEMS / OpenEMS (`ha_openems`) 1.7.2 or newer |
+| Heidelberg Energy Control Connect | FENECON FEMS / OpenEMS (`ha_openems`) 1.7.2 or newer |
+| Mennekes Amtron (Modbus) | FENECON FEMS / OpenEMS (`ha_openems`) 1.7.2 or newer |
 | Mercedes-Benz with Mercedes me connect | `mbapi2020` 0.29.2 or newer |
 | Škoda with MySkoda connect | `myskoda` 1.36.1 or newer |
 
@@ -105,7 +105,7 @@ Both actions return response data and are open to administrators, the named user
 
 - All charging data is stored locally in Home Assistant and is part of the backup.
 - The export file of the backup tab contains vehicle identification numbers, card identifiers and addresses in plain text. It is created only on request of an administrator and is not stored anywhere.
-- When the integration is removed, the charging data is kept. To delete it completely, call `ev_charging.delete_all_data` first.
+- When the integration is removed, the charging data is kept. To delete it completely, call `ev_charging.delete_all_data` first; it also removes the backup copies of the data files.
 - Vehicle identification number, card identifiers, addresses and coordinates appear in no entity.
 - The charging sessions API never delivers coordinates, card identifiers or vehicle identification numbers, and addresses only if released in its settings.
 - The integration keeps a log of its events and decisions for the last 90 days. It is included in the diagnostics download of the integration (Settings → Devices & services → EV Charging → Download diagnostics). Vehicle identification number, card labels, addresses, coordinates and the geocoding contact are removed from it, and card identifiers are shortened to their last four characters.

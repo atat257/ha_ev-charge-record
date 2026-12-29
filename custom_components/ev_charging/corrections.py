@@ -8,7 +8,8 @@ by hand.
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+import sys
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import datetime
 from typing import Any
@@ -165,7 +166,7 @@ def cv_offset_datetime(value: Any) -> datetime:
 
 
 PERCENT = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
-NON_NEGATIVE = vol.All(vol.Coerce(float), vol.Range(min=0))
+NON_NEGATIVE = vol.All(vol.Coerce(float), vol.Range(min=0, max=sys.float_info.max))
 
 
 def hub_settings(hass: HomeAssistant) -> HubSettings | None:
@@ -228,11 +229,8 @@ async def _async_all_sessions(hass: HomeAssistant) -> list[Session]:
 
 
 async def _async_mark_overlap(hass: HomeAssistant, session: Session, *, confirmed: bool) -> Session:
-    """Mark a session about to be saved if it overlaps, or reject it unconfirmed."""
-    overlaps = overlapping_sessions(session, await _async_all_sessions(hass))
-    if overlaps and not confirmed:
-        raise SessionOverlapError
-    return replace(session, overlap_conflict=bool(overlaps))
+    """Mark a new session if it overlaps a stored one, or reject it unconfirmed."""
+    return _with_overlap_mark(session, await _async_all_sessions(hass), confirmed=confirmed)
 
 
 async def _async_clear_resolved_overlaps(hass: HomeAssistant) -> None:
@@ -283,13 +281,46 @@ async def async_check_overlap(
     return overlapping_sessions(candidate, await _async_all_sessions(hass))
 
 
-async def _async_replace_session(hass: HomeAssistant, year: int, updated: Session) -> None:
-    """Overwrite one stored session of a year by id."""
+async def _async_change_session(
+    hass: HomeAssistant,
+    year: int,
+    session_id: str,
+    change: Callable[[Session, list[Session]], Session],
+) -> Session:
+    """Change one stored session as it is at the moment of writing.
+
+    change gets the current session and the sessions of its year, and runs
+    under the lock of the store. If it raises, nothing is written.
+    """
+    changed: list[Session] = []
 
     def _apply(sessions: list[Session]) -> list[Session]:
-        return [updated if session.id == updated.id else session for session in sessions]
+        for index, session in enumerate(sessions):
+            if session.id == session_id:
+                changed.append(change(session, sessions))
+                return [*sessions[:index], changed[0], *sessions[index + 1 :]]
+        raise SessionNotFoundError(session_id)
 
     await SessionYearStore(hass, year).async_update(_apply)
+    return changed[0]
+
+
+async def _async_other_years(hass: HomeAssistant, year: int) -> list[Session]:
+    """Return the stored sessions of every other year."""
+    return [
+        session
+        for other in await async_list_session_years(hass)
+        if other != year
+        for session in await SessionYearStore(hass, other).async_load()
+    ]
+
+
+def _with_overlap_mark(session: Session, others: list[Session], *, confirmed: bool) -> Session:
+    """Mark a session about to be saved if it overlaps, or reject it unconfirmed."""
+    overlaps = overlapping_sessions(session, others)
+    if overlaps and not confirmed:
+        raise SessionOverlapError
+    return replace(session, overlap_conflict=bool(overlaps))
 
 
 async def _async_refresh_followups(hass: HomeAssistant) -> None:
@@ -432,73 +463,78 @@ async def async_update_session(
     false for a session that carries the mark. A changed state of charge
     withdraws an earlier confirmation of the estimate.
     """
-    year, session = await async_find_stored_session(hass, session_id)
+    year, _ = await async_find_stored_session(hass, session_id)
+    others = await _async_other_years(hass, year)
 
-    changes: dict[str, Any] = {}
-    for name, value in values.items():
-        if name == "location_conflict" and (value is not False or not session.location_conflict):
-            raise SessionValidationError(
-                "location_conflict can only be removed from a session that carries it",
-                translation_key="location_conflict_not_set",
-            )
-        if name == "charge_type":
-            if session.charge_type_source not in (None, CHARGE_TYPE_SOURCE_HEURISTIC):
+    def _change(session: Session, sessions: list[Session]) -> Session:
+        changes: dict[str, Any] = {}
+        for name, value in values.items():
+            if name == "location_conflict" and (
+                value is not False or not session.location_conflict
+            ):
                 raise SessionValidationError(
-                    "charge_type can only be set while it is unknown or heuristic",
-                    translation_key="charge_type_not_correctable",
+                    "location_conflict can only be removed from a session that carries it",
+                    translation_key="location_conflict_not_set",
                 )
-            changes["charge_type_source"] = CHARGE_TYPE_SOURCE_MANUAL
-        if name == "plug_end":
-            if session.plug_end is not None:
-                raise SessionValidationError(
-                    "plug_end is already set", translation_key="plug_end_already_set"
-                )
-            try:
-                plug_start = parse_offset_datetime(session.plug_start)
-            except ValueError as err:
-                raise _unreadable_plug_start(session_id) from err
-            changes["plug_end"] = _iso(value)
-            changes["plug_duration_min"] = round((value - plug_start).total_seconds() / 60, 1)
-            continue
-        changes[name] = value
+            if name == "charge_type":
+                if session.charge_type_source not in (None, CHARGE_TYPE_SOURCE_HEURISTIC):
+                    raise SessionValidationError(
+                        "charge_type can only be set while it is unknown or heuristic",
+                        translation_key="charge_type_not_correctable",
+                    )
+                changes["charge_type_source"] = CHARGE_TYPE_SOURCE_MANUAL
+            if name == "plug_end":
+                if session.plug_end is not None:
+                    raise SessionValidationError(
+                        "plug_end is already set", translation_key="plug_end_already_set"
+                    )
+                try:
+                    plug_start = parse_offset_datetime(session.plug_start)
+                except ValueError as err:
+                    raise _unreadable_plug_start(session_id) from err
+                changes["plug_end"] = _iso(value)
+                changes["plug_duration_min"] = round((value - plug_start).total_seconds() / 60, 1)
+                continue
+            changes[name] = value
 
-    soc_changed = any(
-        name in changes and changes[name] != getattr(session, name)
-        for name in ("soc_start", "soc_end")
-    )
-    if soc_changed and session.estimate_confirmed and "estimate_confirmed" not in changes:
-        changes["estimate_confirmed"] = False
-
-    updated = replace(session, **changes, modified_at=_now_iso())
-    updated = _add_modified(updated, *changes.keys())
-    open_candidates = {name for name in changes if name in _OPEN_FIELD_ORDER}
-    if {"soc_start", "soc_end", "energy_billed_kwh"} & changes.keys():
-        updated = _recompute_energy(
-            updated,
-            threshold_pct=_estimate_uncertain_threshold(hass),
-            factor=efficiency.estimate_factor(hass, updated.vehicle_id, updated.charge_type),
-            frozen=session.estimate_confirmed and not soc_changed,
+        soc_changed = any(
+            name in changes and changes[name] != getattr(session, name)
+            for name in ("soc_start", "soc_end")
         )
-        open_candidates.add("energy_kwh")
-    if "estimate_confirmed" in changes:
-        if (
-            changes["estimate_confirmed"]
-            and updated.energy_vehicle_kwh is None
-            and updated.energy_estimated_kwh is None
-        ):
-            raise SessionValidationError(
-                "There is no estimated or vehicle-reported energy to confirm",
-                translation_key="estimate_not_available",
-            )
-        open_candidates.add("energy_kwh")
-    if "plug_end" in changes:
-        updated = await _async_mark_overlap(hass, updated, confirmed=confirm_overlap)
-    updated = _sync_open_fields(updated, tuple(open_candidates))
-    updated = _drop_filled_open_fields(updated)
-    updated = _recompute_status(updated)
+        if soc_changed and session.estimate_confirmed and "estimate_confirmed" not in changes:
+            changes["estimate_confirmed"] = False
 
-    await _async_replace_session(hass, year, updated)
-    if "plug_end" in changes:
+        updated = replace(session, **changes, modified_at=_now_iso())
+        updated = _add_modified(updated, *changes.keys())
+        open_candidates = {name for name in changes if name in _OPEN_FIELD_ORDER}
+        if {"soc_start", "soc_end", "energy_billed_kwh"} & changes.keys():
+            updated = _recompute_energy(
+                updated,
+                threshold_pct=_estimate_uncertain_threshold(hass),
+                factor=efficiency.estimate_factor(hass, updated.vehicle_id, updated.charge_type),
+                frozen=session.estimate_confirmed and not soc_changed,
+            )
+            open_candidates.add("energy_kwh")
+        if "estimate_confirmed" in changes:
+            if (
+                changes["estimate_confirmed"]
+                and updated.energy_vehicle_kwh is None
+                and updated.energy_estimated_kwh is None
+            ):
+                raise SessionValidationError(
+                    "There is no estimated or vehicle-reported energy to confirm",
+                    translation_key="estimate_not_available",
+                )
+            open_candidates.add("energy_kwh")
+        if "plug_end" in changes:
+            updated = _with_overlap_mark(updated, [*sessions, *others], confirmed=confirm_overlap)
+        updated = _sync_open_fields(updated, tuple(open_candidates))
+        updated = _drop_filled_open_fields(updated)
+        updated = _recompute_status(updated)
+        return updated
+
+    updated = await _async_change_session(hass, year, session_id, _change)
+    if "plug_end" in values:
         await _async_clear_resolved_overlaps(hass)
     await _async_refresh_followups(hass)
     return updated
@@ -522,10 +558,12 @@ async def async_close_followup(hass: HomeAssistant, session_id: str) -> Session:
     open_fields is cleared; a status of followup_open is promoted to
     complete. A session that is flagged for another reason stays flagged.
     """
-    year, session = await async_find_stored_session(hass, session_id)
-    updated = replace(session, open_fields=(), modified_at=_now_iso())
-    updated = _recompute_status(updated)
-    await _async_replace_session(hass, year, updated)
+    year, _ = await async_find_stored_session(hass, session_id)
+
+    def _change(session: Session, _sessions: list[Session]) -> Session:
+        return _recompute_status(replace(session, open_fields=(), modified_at=_now_iso()))
+
+    updated = await _async_change_session(hass, year, session_id, _change)
     await _async_refresh_followups(hass)
     return updated
 
@@ -536,26 +574,29 @@ async def async_resolve_flag(hass: HomeAssistant, session_id: str) -> Session:
     The flag, an identification conflict and an overlap mark are removed. Missing values stay
     open: the status becomes followup_open while there are any, else complete.
     """
-    year, session = await async_find_stored_session(hass, session_id)
-    if (
-        session.status != SESSION_STATUS_FLAGGED
-        and not session.identification_conflict
-        and not session.overlap_conflict
-    ):
-        raise SessionValidationError(
-            f"Session {session_id} is not flagged", translation_key="session_not_flagged"
-        )
+    year, _ = await async_find_stored_session(hass, session_id)
 
-    status = SESSION_STATUS_FOLLOWUP_OPEN if session.open_fields else SESSION_STATUS_COMPLETE
-    updated = replace(
-        session,
-        status=status,
-        identification_conflict=False,
-        overlap_conflict=False,
-        modified_at=_now_iso(),
-    )
-    updated = _add_modified(updated, *RESOLVE_FLAG_FIELDS)
-    await _async_replace_session(hass, year, updated)
+    def _change(session: Session, _sessions: list[Session]) -> Session:
+        if (
+            session.status != SESSION_STATUS_FLAGGED
+            and not session.identification_conflict
+            and not session.overlap_conflict
+        ):
+            raise SessionValidationError(
+                f"Session {session_id} is not flagged", translation_key="session_not_flagged"
+            )
+
+        status = SESSION_STATUS_FOLLOWUP_OPEN if session.open_fields else SESSION_STATUS_COMPLETE
+        updated = replace(
+            session,
+            status=status,
+            identification_conflict=False,
+            overlap_conflict=False,
+            modified_at=_now_iso(),
+        )
+        return _add_modified(updated, *RESOLVE_FLAG_FIELDS)
+
+    updated = await _async_change_session(hass, year, session_id, _change)
     await _async_refresh_followups(hass)
     return updated
 
@@ -588,30 +629,35 @@ async def async_correct_vehicle(
         hass, vehicle.odometer, plug_start, DISTANCE_UNIT_FACTORS_TO_KM
     )
 
-    updated = replace(
-        session,
-        vehicle_id=vehicle.id,
-        vehicle_name=vehicle.name,
-        capacity_kwh=vehicle.capacity_kwh,
-        soc_start=soc_start,
-        soh_pct=soh_pct,
-        odometer_km=odometer_km,
-        identification_corrected=True,
-        estimate_confirmed=False,
-        modified_at=_now_iso(),
-    )
-    updated = _add_modified(updated, "vehicle_id", "capacity_kwh", "soc_start", "odometer_km")
-    updated = _recompute_energy(
-        updated,
-        threshold_pct=_estimate_uncertain_threshold(hass),
-        factor=efficiency.estimate_factor(hass, updated.vehicle_id, updated.charge_type),
-    )
-    updated = await _async_mark_overlap(hass, updated, confirmed=confirm_overlap)
-    updated = _sync_open_fields(updated, ("vehicle_id", "soc_start", "odometer_km", "energy_kwh"))
-    updated = _drop_filled_open_fields(updated)
-    updated = _recompute_status(updated)
+    others = await _async_other_years(hass, year)
 
-    await _async_replace_session(hass, year, updated)
+    def _change(session: Session, sessions: list[Session]) -> Session:
+        updated = replace(
+            session,
+            vehicle_id=vehicle.id,
+            vehicle_name=vehicle.name,
+            capacity_kwh=vehicle.capacity_kwh,
+            soc_start=soc_start,
+            soh_pct=soh_pct,
+            odometer_km=odometer_km,
+            identification_corrected=True,
+            estimate_confirmed=False,
+            modified_at=_now_iso(),
+        )
+        updated = _add_modified(updated, "vehicle_id", "capacity_kwh", "soc_start", "odometer_km")
+        updated = _recompute_energy(
+            updated,
+            threshold_pct=_estimate_uncertain_threshold(hass),
+            factor=efficiency.estimate_factor(hass, updated.vehicle_id, updated.charge_type),
+        )
+        updated = _with_overlap_mark(updated, [*sessions, *others], confirmed=confirm_overlap)
+        updated = _sync_open_fields(
+            updated, ("vehicle_id", "soc_start", "odometer_km", "energy_kwh")
+        )
+        updated = _drop_filled_open_fields(updated)
+        return _recompute_status(updated)
+
+    updated = await _async_change_session(hass, year, session_id, _change)
     await _async_clear_resolved_overlaps(hass)
     await _async_refresh_followups(hass)
     return updated

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -218,6 +219,8 @@ def read_number(
     try:
         value = float(raw)
     except ValueError:
+        return None
+    if not math.isfinite(value):
         return None
     unit = state.attributes.get("unit_of_measurement")
     if role is not None and role.unit is not None and unit != role.unit:

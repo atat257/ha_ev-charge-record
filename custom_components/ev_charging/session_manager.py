@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field, replace
@@ -870,6 +871,9 @@ class SessionManager:
         self._counter_detection: dict[str, str] | None = None
         self._open_followups = 0
         self._finalizing = False
+        # Held while a finished session is written and taken out of the runtime state.
+        self._finalize_lock = asyncio.Lock()
+        self._stopped = False
         self._card_reader: resolver.IdentificationReader | None = None
         self._direct_read_failure: str | None = None
         # What the journal last noted per source: raw value, class, and
@@ -986,6 +990,7 @@ class SessionManager:
 
     async def async_unload(self) -> None:
         """Stop observing and cancel every timer. The running session stays in the store."""
+        self._stopped = True
         for unsub in [*self._unsubs, *self._source_unsubs]:
             unsub()
         self._unsubs.clear()
@@ -998,8 +1003,10 @@ class SessionManager:
             self._notifier.stop()
         self._listeners.clear()
         self._live_listeners.clear()
-        if self._session is not None or self._vehicle_sessions:
-            await self._async_persist()
+        # Wait for a session being written, so it is not restored and written again.
+        async with self._finalize_lock:
+            if self._session is not None or self._vehicle_sessions:
+                await self._async_persist()
 
     def _watch_role(self, role: EntityRole | None, handler: Callable[[State | None], None]) -> None:
         """Register a handler for the entity a role currently resolves to."""
@@ -1100,6 +1107,8 @@ class SessionManager:
     def _set_timer(self, name: str, delay_s: float, action: Callable[..., Any]) -> None:
         """Start or restart a named one-shot timer."""
         self._cancel_timer(name)
+        if self._stopped:
+            return
         self._timers[name] = async_call_later(self._hass, max(delay_s, 0), action)
 
     def _cancel_timer(self, name: str) -> None:
@@ -3012,7 +3021,7 @@ class SessionManager:
             longitude=session.longitude,
         )
         session = self._vehicle_sessions.get(vehicle_id)
-        if session is None or session.start != session_start:
+        if self._stopped or session is None or session.start != session_start:
             return
         if address is not None:
             session.address = address
@@ -3094,15 +3103,44 @@ class SessionManager:
     async def _async_finalize(self, *, stale: bool) -> None:
         """Turn the running session into a stored session, or drop it if it holds nothing."""
         session = self._session
-        if session is None or self._finalizing:
+        if session is None or self._finalizing or self._stopped:
             return
         self._finalizing = True
+        try:
+            async with self._finalize_lock:
+                if self._stopped or self._session is not session:
+                    return
+                written = await self._async_write_session(session, stale=stale)
+        finally:
+            self._finalizing = False
+        if written is None:
+            return
+        empty, stored = written
+        if not empty:
+            self._open_followups = await self._async_count_followups()
+            if self._notifier is not None and self.wallbox is not None:
+                if stale:
+                    self._notifier.session_closed_stale(stored, self.wallbox.name)
+                else:
+                    self._notifier.session_ended(stored)
+        self._publish()
+        if not self._stopped:
+            self._maybe_start_candidate(self._now())
+
+    async def _async_write_session(
+        self, session: RunningSession, *, stale: bool
+    ) -> tuple[bool, Session | None] | None:
+        """Store or drop the ended session. The finalize lock must be held.
+
+        Returns whether it was dropped and what was stored, None if writing failed.
+        """
         empty = self._is_empty(session, ended_by_unplug=not stale)
         _LOGGER.debug(
             "The session ends: %d phases, %s",
             len(session.phases),
             "it holds nothing and is not stored" if empty else "it is stored",
         )
+        stored: Session | None = None
         stored_ids: list[str] = []
         try:
             if not empty:
@@ -3118,9 +3156,7 @@ class SessionManager:
         except Exception:
             _LOGGER.exception("The finished session could not be stored; it is kept and retried")
             self._set_timer("final", 60, self._async_on_final_timer)
-            return
-        finally:
-            self._finalizing = False
+            return None
         self._clear_session_timers()
         if empty:
             self._journal(JOURNAL_SESSION_DISCARDED, reason=DISCARD_REASON_NO_CONTENT)
@@ -3129,16 +3165,8 @@ class SessionManager:
             efficiency.schedule_recompute(self._hass)
         self._arm_vehicle_rearm(session)
         self._session = None
-        if not empty:
-            self._open_followups = await self._async_count_followups()
-            if self._notifier is not None and self.wallbox is not None:
-                if stale:
-                    self._notifier.session_closed_stale(stored, self.wallbox.name)
-                else:
-                    self._notifier.session_ended(stored)
         await self._async_persist()
-        self._publish()
-        self._maybe_start_candidate(self._now())
+        return empty, stored
 
     def _build_session(self, session: RunningSession, *, stale: bool) -> Session:
         """Assemble the stored session from the running one,."""
@@ -3284,7 +3312,12 @@ class SessionManager:
         """
         session = self._vehicle_sessions.get(vehicle_id)
         context = self._vehicles.get(vehicle_id)
-        if session is None or context is None or session.state != SESSION_STATE_AWAITING_FINAL:
+        if (
+            self._stopped
+            or session is None
+            or context is None
+            or session.state != SESSION_STATE_AWAITING_FINAL
+        ):
             return
         if (
             session.address_retry_pending
@@ -3304,6 +3337,25 @@ class SessionManager:
                     session.address = address
                     session.address_retry_pending = False
 
+        async with self._finalize_lock:
+            if self._stopped or self._vehicle_sessions.get(vehicle_id) is not session:
+                return
+            stored = await self._async_write_vehicle_session(context, session)
+        if stored is None:
+            return
+        self._open_followups = await self._async_count_followups()
+        if self._notifier is not None:
+            if session.closed_stale:
+                self._notifier.session_closed_stale(stored, context.vehicle.name)
+            else:
+                self._notifier.session_ended(stored)
+        self._publish()
+
+    async def _async_write_vehicle_session(
+        self, context: VehicleContext, session: RunningVehicleSession
+    ) -> Session | None:
+        """Store a finished vehicle session, None if writing failed. The lock must be held."""
+        vehicle_id = context.vehicle.id
         stored = self._build_vehicle_session(context, session)
         year = dt_util.as_local(session.start).year
         stored_ids: list[str] = []
@@ -3328,18 +3380,12 @@ class SessionManager:
                     )
                 ),
             )
-            return
+            return None
         self._journal_vehicle(vehicle_id, JOURNAL_SESSION_STORED, session_id=stored_ids[-1])
         efficiency.schedule_recompute(self._hass)
         del self._vehicle_sessions[vehicle_id]
-        self._open_followups = await self._async_count_followups()
-        if self._notifier is not None:
-            if session.closed_stale:
-                self._notifier.session_closed_stale(stored, context.vehicle.name)
-            else:
-                self._notifier.session_ended(stored)
         await self._async_persist()
-        self._publish()
+        return stored
 
     def _build_vehicle_session(
         self, context: VehicleContext, session: RunningVehicleSession
@@ -3592,7 +3638,9 @@ class SessionManager:
         return payload
 
     def _persist(self) -> None:
-        """Write the runtime state without waiting for it."""
+        """Write the runtime state without waiting for it, unless unloaded."""
+        if self._stopped:
+            return
         self._hass.async_create_task(RuntimeStore(self._hass).async_save(self._payload()))
 
     async def _async_persist(self) -> None:

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import urlparse
 
 import voluptuous as vol
 from homeassistant.config_entries import (
@@ -88,6 +87,7 @@ from .models import (
     NotifyTarget,
     Vehicle,
     Wallbox,
+    is_http_url,
     normalize_card_uid,
 )
 
@@ -248,12 +248,6 @@ async def _async_notify_target_options(
     return options
 
 
-def _is_http_url(value: str) -> bool:
-    """Whether value is an http or https URL with a host."""
-    parsed = urlparse(value.strip())
-    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
-
-
 class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for ev_charging."""
 
@@ -347,7 +341,7 @@ class EvChargingConfigFlow(ConfigFlow, domain=DOMAIN):
             errors["update_interval_s"] = "update_interval_out_of_range"
         if user_input["geocoding_enabled"] and not user_input.get("geocoding_contact"):
             errors["geocoding_contact"] = "geocoding_contact_required"
-        if user_input["geocoding_enabled"] and not _is_http_url(user_input["geocoding_url"]):
+        if user_input["geocoding_enabled"] and not is_http_url(user_input["geocoding_url"]):
             errors["geocoding_url"] = "geocoding_url_invalid"
         if not (0 < user_input["estimate_uncertain_threshold_pct"] <= 100):
             errors["estimate_uncertain_threshold_pct"] = "estimate_uncertain_threshold_out_of_range"

@@ -1,6 +1,6 @@
 [project]
 name = "ev-charging"
-version = "0.6.15"
+version = "0.6.16"
 description = "Home Assistant integration for EV charging session tracking"
 requires-python = ">=3.14"
 

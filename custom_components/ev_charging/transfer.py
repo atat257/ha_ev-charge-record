@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass, fields, replace
 from types import MappingProxyType
@@ -70,6 +71,7 @@ from .models import (
     Session,
     Vehicle,
     Wallbox,
+    is_http_url,
     migrate_session_data,
     normalize_card_uid,
 )
@@ -104,7 +106,9 @@ def _invalid(detail: str) -> TransferError:
 
 
 def _is_number(value: Any) -> bool:
-    return isinstance(value, int | float) and not isinstance(value, bool)
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        return False
+    return -sys.float_info.max <= value <= sys.float_info.max
 
 
 def _is_int(value: Any) -> bool:
@@ -184,6 +188,10 @@ def _parse_settings(raw: Mapping[str, Any]) -> HubSettings:
     _require(isinstance(settings.geocoding_enabled, bool), f"{where}.geocoding_enabled")
     _require(isinstance(settings.geocoding_url, str), f"{where}.geocoding_url")
     _require(_optional_str(settings.geocoding_contact), f"{where}.geocoding_contact")
+    _require(
+        not settings.geocoding_enabled or is_http_url(settings.geocoding_url),
+        f"{where}.geocoding_url",
+    )
     _require(
         _is_number(settings.estimate_uncertain_threshold_pct)
         and 0 < settings.estimate_uncertain_threshold_pct <= 100,

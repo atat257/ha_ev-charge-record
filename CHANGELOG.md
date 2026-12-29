@@ -2,6 +2,21 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning according to [SemVer](https://semver.org/).
 
+## [0.6.16] - 2026-12-29
+
+### Changed
+
+- README: the title is "EV Charge Record", and every supported wallbox names FENECON FEMS / OpenEMS as source integration
+- `delete_all_data` also removes the backup copies of the data files
+- An import refuses a geocoding URL that is not an http or https address while geocoding is switched on
+
+### Fixed
+
+- A reload while a finished session is being written no longer stores it twice
+- Corrections of a session no longer overwrite changes made at the same time
+- Infinite numbers are refused in services, commands, imports and source entities
+- The debug log of a failed address lookup no longer holds the request URL
+
 ## [0.6.15] - 2026-12-28
 
 ### Added

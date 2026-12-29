@@ -6,6 +6,7 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
+from urllib.parse import urlparse
 
 from .const import (
     CARD_TYPE_RFID,
@@ -715,6 +716,15 @@ class Session:
             modified_fields=tuple(data.get("modified_fields", [])),
             phases=tuple(Phase.from_dict(phase) for phase in data.get("phases", [])),
         )
+
+
+def is_http_url(value: str) -> bool:
+    """Whether value is an http or https URL with a host."""
+    try:
+        parsed = urlparse(value.strip())
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
 
 def derive_energy_kwh(

@@ -44,6 +44,10 @@ _DATA_EFFICIENCY_STORE = "efficiency_store"
 _DATA_API_STORE = "api_store"
 # The API object built on the index store.
 DATA_API = "api"
+# Copies kept by migrations and imports, and files Home Assistant set aside as unreadable.
+_COPY_FILENAME_RE = re.compile(
+    r"^ev_charging\.(sessions_\d{4}|runtime|journal|efficiency|api)\.(.+\.bak|corrupt\..+)$"
+)
 _DATA_SESSION_WRITES = "session_writes"
 
 
@@ -81,6 +85,23 @@ async def async_backup_session_files(hass: HomeAssistant) -> int:
     return await hass.async_add_executor_job(
         _backup_session_files, hass.config.path(".storage"), suffix
     )
+
+
+def _remove_store_copies(storage_dir: str) -> int:
+    """Delete every copy of a store file, returning how many there were."""
+    if not os.path.isdir(storage_dir):
+        return 0
+    removed = 0
+    for filename in os.listdir(storage_dir):
+        if _COPY_FILENAME_RE.match(filename):
+            os.remove(os.path.join(storage_dir, filename))
+            removed += 1
+    return removed
+
+
+async def async_remove_store_copies(hass: HomeAssistant) -> int:
+    """Delete the copies of the store files; raises if one cannot be deleted."""
+    return await hass.async_add_executor_job(_remove_store_copies, hass.config.path(".storage"))
 
 
 class _MigratingStore(Store[dict[str, Any]]):

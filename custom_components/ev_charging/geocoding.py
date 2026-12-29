@@ -38,8 +38,9 @@ async def _async_fetch(
                     _LOGGER.debug("Geocoding request answered with status %s", response.status)
                     return None
                 data = await response.json(content_type=None)
-    except Exception:
-        _LOGGER.debug("Geocoding request failed", exc_info=True)
+    except Exception as err:
+        # The error text can hold the request URL with the coordinates.
+        _LOGGER.debug("Geocoding request failed: %s", type(err).__name__)
         return None
     address = data.get("display_name") if isinstance(data, dict) else None
     if isinstance(address, str) and address:

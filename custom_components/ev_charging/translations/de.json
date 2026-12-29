@@ -791,7 +791,7 @@
   "services": {
     "delete_all_data": {
       "name": "Alle Daten löschen",
-      "description": "Löscht alle gespeicherten Ladevorgänge aller Jahre unwiderruflich.",
+      "description": "Löscht alle gespeicherten Ladevorgänge aller Jahre unwiderruflich, einschließlich der Sicherungskopien der Datendateien.",
       "fields": {
         "confirm": {
           "name": "Bestätigen",
